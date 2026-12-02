@@ -24,4 +24,4 @@ Para publicar en Google Play normalmente se utiliza AAB; para instalarlo manualm
 
 ## Estado de esta primera versión LAN
 
-Esta primera integración intercambia la posición y orientación de los exploradores y muestra a los demás jugadores como avatares remotos. Todavía no sincroniza todas las acciones del mundo (capturas, inventarios, daño, babosas, proyectiles ni progreso de misiones). Es una base multijugador para probar la conexión y el movimiento compartido.
+Esta primera integración intercambia la posición y orientación de los exploradores. El anfitrión retransmite los estados para que todos los clientes puedan verse entre sí, y muestra a los demás jugadores como avatares remotos. Todavía no sincroniza todas las acciones del mundo (capturas, inventarios, daño, babosas, proyectiles ni progreso de misiones). Es una base multijugador para probar la conexión y el movimiento compartido.
