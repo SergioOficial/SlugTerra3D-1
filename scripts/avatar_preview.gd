@@ -10,7 +10,7 @@ func _draw() -> void:
     draw_rect(Rect2(x - 29, 4, 58, 48), skin)
     var hair := int(GameData.outfit.hair)
     if hair != 3:
-        var hair_color := [Color("#6A3C22"), Color("#8B542E"), Color("#202027")][mini(hair, 2)]
+        var hair_color: Color = [Color("#6A3C22"), Color("#8B542E"), Color("#202027")][mini(hair, 2)]
         draw_rect(Rect2(x - 31, 1, 62, 13), hair_color)
     draw_circle(Vector2(x - 12, 25), 3, Color("#18222B"))
     draw_circle(Vector2(x + 12, 25), 3, Color("#18222B"))
