@@ -6,7 +6,7 @@ const SLUG := preload("res://scripts/slug.gd")
 var remote_players: Dictionary = {}
 
 func _ready() -> void:
-    randomize()
+    seed(45291)
     _environment()
     _floor_and_cave()
     _forest()
