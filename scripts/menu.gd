@@ -57,9 +57,10 @@ func _build() -> void:
     _button(page, "CONTINUAR AVENTURA", _start, true)
     _button(page, "PERSONALIZAR EXPLORADOR", _customize)
     _button(page, "NUEVA PARTIDA", _new_game)
+    _button(page, "MULTIJUGADOR LAN", _lan_menu)
 
     status_label = Label.new()
-    status_label.text = "Primera persona • Offline • Mundo abierto"
+    status_label.text = "Primera persona • Offline y LAN • Mundo abierto"
     status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     page.add_child(status_label)
@@ -167,3 +168,53 @@ func _show_error(message: String) -> void:
     if is_instance_valid(status_label):
         status_label.text = message
         status_label.add_theme_color_override("font_color", Color("#FF8A8A"))
+
+
+func _lan_menu() -> void:
+	_clear_page()
+	var title := Label.new()
+	title.text = "MULTIJUGADOR LAN"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 26)
+	page.add_child(title)
+
+	var info := Label.new()
+	info.text = "Crea una sala o únete con la IP del anfitrión. Todos deben usar la misma Wi-Fi."
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(info)
+
+	var ip_input := LineEdit.new()
+	ip_input.placeholder_text = "IP del anfitrión (ej. 192.168.1.20)"
+	ip_input.text = "192.168.1.20"
+	ip_input.custom_minimum_size = Vector2(0, 48)
+	page.add_child(ip_input)
+
+	_button(page, "CREAR SALA", func():
+		var error := NetworkManager.host_game()
+		if error == OK:
+			_start()
+		else:
+			_show_error(NetworkManager.last_error)
+	, true)
+
+	_button(page, "UNIRSE A SALA", func():
+		var error := NetworkManager.join_game(ip_input.text)
+		if error == OK:
+			status_label.text = "Conectando a " + ip_input.text + "..."
+			get_tree().create_timer(1.2).timeout.connect(func():
+				if NetworkManager.is_lan_active():
+					_start()
+				else:
+					_show_error(NetworkManager.last_error)
+			)
+		else:
+			_show_error(NetworkManager.last_error)
+	)
+
+	_button(page, "VOLVER", _build)
+	status_label = Label.new()
+	status_label.text = "Puerto LAN: 24567 • Hasta 8 jugadores"
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(status_label)
