@@ -8,6 +8,7 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [autoload]
 GameData="*res://scripts/game_data.gd"
+NetworkManager="*res://scripts/network_manager.gd"
 
 [display]
 window/size/viewport_width=720
