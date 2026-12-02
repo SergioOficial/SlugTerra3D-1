@@ -113,6 +113,11 @@ func _lan_menu() -> void:
 	_button(page, "CREAR SALA (ANFITRIÓN)", _start_lan_host, true)
 	_button(page, "UNIRSE A LA SALA", _join_lan)
 	_button(page, "VOLVER", _build)
+	status_label = Label.new()
+	status_label.text = "Puerto UDP: 24567"
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(status_label)
 
 func _start_lan_host() -> void:
 	var error := LanManager.host_game()
@@ -127,11 +132,24 @@ func _join_lan() -> void:
 	if address.is_empty():
 		_show_error("Escribe la IP local del anfitrión.")
 		return
+	if not LanManager.connection_succeeded.is_connected(_on_lan_connected):
+		LanManager.connection_succeeded.connect(_on_lan_connected, CONNECT_ONE_SHOT)
+	if not LanManager.connection_failed.is_connected(_on_lan_failed):
+		LanManager.connection_failed.connect(_on_lan_failed, CONNECT_ONE_SHOT)
 	var error := LanManager.join_game(address)
 	if error != OK:
-		_show_error("No se pudo conectar. Comprueba la IP y el Wi-Fi. Código: " + str(error))
+		LanManager.connection_succeeded.disconnect(_on_lan_connected)
+		LanManager.connection_failed.disconnect(_on_lan_failed)
+		_show_error("No se pudo iniciar la conexión. Código: " + str(error))
 		return
+	status_label.text = "Conectando con " + address + "..."
+
+func _on_lan_connected() -> void:
 	_open_world()
+
+func _on_lan_failed() -> void:
+	_show_error("Conexión fallida. Revisa la IP, el Wi-Fi y que el anfitrión siga en la sala.")
+	LanManager.leave_game()
 
 func _open_world() -> void:
 	GameData.save_game()
