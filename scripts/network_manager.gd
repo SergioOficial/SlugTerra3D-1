@@ -114,4 +114,4 @@ func get_local_ipv4() -> String:
 	for address in IP.get_local_addresses():
 		if address.count(".") == 3 and not address.begins_with("127."):
 			return address
-	return "No disponible";
+	return "No disponible"
