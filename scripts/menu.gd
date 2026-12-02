@@ -124,8 +124,27 @@ func _start_lan_host() -> void:
 	if error != OK:
 		_show_error("No se pudo crear la sala LAN. Código: " + str(error))
 		return
-	print("[LAN] Comparte tu IP local y puerto 24567 con tus amigos.")
-	_open_world()
+	var addresses := _get_local_ipv4_addresses()
+	if addresses.is_empty():
+		status_label.text = "Sala creada. No detecté IPv4; revisa la conexión Wi-Fi. Puerto UDP: 24567"
+	else:
+		status_label.text = "SALA CREADA\nComparte esta IP: " + ", ".join(addresses) + "\nPuerto UDP: 24567"
+	print("[LAN] IP para compartir: ", ", ".join(addresses), " | Puerto UDP: 24567")
+	_button(page, "COPIAR IP", _copy_lan_ip)
+	_button(page, "ENTRAR AL MUNDO", _open_world, true)
+
+func _get_local_ipv4_addresses() -> PackedStringArray:
+	var result := PackedStringArray()
+	for address in IP.get_local_addresses():
+		if address.contains(".") and not address.begins_with("127.") and not address.begins_with("169.254."):
+			result.append(address)
+	return result
+
+func _copy_lan_ip() -> void:
+	var addresses := _get_local_ipv4_addresses()
+	if not addresses.is_empty():
+		DisplayServer.clipboard_set(addresses[0])
+		status_label.text = "IP copiada: " + addresses[0] + " | Puerto UDP: 24567"
 
 func _join_lan() -> void:
 	var address := lan_ip_input.text.strip_edges()
