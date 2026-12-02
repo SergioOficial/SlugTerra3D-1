@@ -138,3 +138,49 @@ func _remove_remote_player(player_id: int) -> void:
 	if is_instance_valid(avatar):
 		avatar.queue_free()
 	remote_players.erase(player_id)
+
+func get_local_ipv4() -> String:
+	for address in IP.get_local_addresses():
+		if not address.contains(".") or address.begins_with("127."):
+			continue
+		if address.begins_with("192.168.") or address.begins_with("10.") or address.begins_with("172."):
+			return address
+	for address in IP.get_local_addresses():
+		if address.contains(".") and not address.begins_with("127."):
+			return address
+	return "IP no disponible"
+
+func show_network_overlay() -> void:
+	var scene := get_tree().current_scene
+	if scene == null or scene.has_node("LANStatusOverlay"):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "LANStatusOverlay"
+	layer.layer = 20
+	scene.add_child(layer)
+
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	panel.position = Vector2(12, 12)
+	panel.custom_minimum_size = Vector2(260, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.10, 0.14, 0.92)
+	style.border_color = Color("#67E8D1")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(panel)
+
+	var label := Label.new()
+	if multiplayer.is_server():
+		label.text = "LAN • ANFITRIÓN\\nIP: %s\\nPuerto UDP: %d" % [get_local_ipv4(), PORT]
+	else:
+		label.text = "LAN • CONECTADO\\nServidor: %s\\nPuerto UDP: %d" % [peer.get_host(), PORT]
+	label.add_theme_color_override("font_color", Color("#D8FFF5"))
+	label.add_theme_font_size_override("font_size", 15)
+	panel.add_child(label)
