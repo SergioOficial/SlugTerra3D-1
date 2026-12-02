@@ -69,21 +69,11 @@ func _build_face() -> void:
 		_sphere(self, 0.043, Vector3(x, 0.475, -0.395), pupil, 0.075)
 		_sphere(self, 0.016, Vector3(x - 0.014, 0.50, -0.431), shine, 0.025)
 		_sphere(self, 0.055, Vector3(x * 1.9, 0.29, -0.315), cheek, 0.045)
-	# Sonrisa pequeña, formada por una curva tubular.
-	var smile := MeshInstance3D.new()
-	var curve := Curve3D.new()
-	curve.add_point(Vector3(-0.075, 0.0, 0.0))
-	curve.add_point(Vector3(0.0, -0.035, -0.004))
-	curve.add_point(Vector3(0.075, 0.0, 0.0))
-	var tube := TubeTrailMesh.new()
-	tube.curve = curve
-	tube.radius = 0.012
-	tube.radial_steps = 5
-	tube.sections = 8
-	smile.mesh = tube
-	smile.position = Vector3(0.0, 0.285, -0.386)
-	smile.material_override = _mat(Color("#633B48"))
-	add_child(smile)
+	# Sonrisa pequeña hecha con tres puntos redondeados.
+	var smile_mat := _mat(Color("#633B48"))
+	_sphere(self, 0.014, Vector3(-0.065, 0.285, -0.389), smile_mat, 0.025)
+	_sphere(self, 0.018, Vector3(0.0, 0.265, -0.397), smile_mat, 0.025)
+	_sphere(self, 0.014, Vector3(0.065, 0.285, -0.389), smile_mat, 0.025)
 
 func _build_details() -> void:
 	var accent := _mat(_color().lightened(0.42), true)
