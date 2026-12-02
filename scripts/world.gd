@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER := preload("res://scripts/player.gd")
 const HUD := preload("res://scripts/hud.gd")
 const SLUG := preload("res://scripts/slug.gd")
+var remote_players: Dictionary = {}
 
 func _ready() -> void:
     randomize()
@@ -142,3 +143,44 @@ func _spawn_river_trigger()->void:
     trigger.set_script(load("res://scripts/river_trigger.gd"))
     trigger.position=Vector3(28,1,0)
     add_child(trigger)
+
+
+func _on_peer_joined(peer_id: int) -> void:
+	if peer_id == multiplayer.get_unique_id() or remote_players.has(peer_id):
+		return
+	var avatar := Node3D.new()
+	avatar.name = "LANPlayer_%s" % peer_id
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.38
+	capsule.height = 1.8
+	body.mesh = capsule
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color.from_hsv(fmod(float(peer_id) * 0.173, 1.0), 0.72, 0.95)
+	material.roughness = 0.8
+	body.material_override = material
+	body.position.y = 0.9
+	avatar.add_child(body)
+	var marker := MeshInstance3D.new()
+	var head := SphereMesh.new()
+	head.radius = 0.22
+	head.height = 0.44
+	marker.mesh = head
+	marker.material_override = material
+	marker.position.y = 1.95
+	avatar.add_child(marker)
+	add_child(avatar)
+	remote_players[peer_id] = avatar
+
+func _on_peer_left(peer_id: int) -> void:
+	if remote_players.has(peer_id):
+		remote_players[peer_id].queue_free()
+		remote_players.erase(peer_id)
+
+func _on_remote_player_moved(peer_id: int, world_position: Vector3, yaw: float) -> void:
+	if not remote_players.has(peer_id):
+		_on_peer_joined(peer_id)
+	if remote_players.has(peer_id):
+		var avatar: Node3D = remote_players[peer_id]
+		avatar.position = avatar.position.lerp(world_position, 0.65)
+		avatar.rotation.y = yaw
