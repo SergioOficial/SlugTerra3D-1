@@ -14,7 +14,8 @@ func host_game() -> Error:
 		peer = null
 		return error
 	multiplayer.multiplayer_peer = peer
-	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
+		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	print("[LAN] Sala creada. Puerto: ", PORT)
 	for address in IP.get_local_addresses():
 		if address.contains(".") and not address.begins_with("127."):
