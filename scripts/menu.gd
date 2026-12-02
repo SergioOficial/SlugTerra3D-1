@@ -2,6 +2,7 @@ extends Control
 
 var page: VBoxContainer
 var status_label: Label
+var lan_join_pending := false
 var shirt_options := ["Azul", "Rojo", "Verde", "Morado", "Negro", "Dorado"]
 var shirt_colors := ["#2876B9", "#B83242", "#278653", "#743DB0", "#252B35", "#D89A25"]
 var pants_options := ["Azul oscuro", "Negro", "Marrón", "Verde"]
@@ -10,6 +11,8 @@ var face_options := ["Sonriente", "Serio", "Aventurero", "Sorprendido"]
 var hair_options := ["Clásico", "Castaño", "Negro", "Sin pelo"]
 
 func _ready() -> void:
+    NetworkManager.connection_established.connect(_on_lan_connected)
+    NetworkManager.connection_failed_signal.connect(_on_lan_failed)
     _build()
 
 func _build() -> void:
@@ -201,13 +204,8 @@ func _lan_menu() -> void:
 	_button(page, "UNIRSE A SALA", func():
 		var error := NetworkManager.join_game(ip_input.text)
 		if error == OK:
+			lan_join_pending = true
 			status_label.text = "Conectando a " + ip_input.text + "..."
-			get_tree().create_timer(1.2).timeout.connect(func():
-				if NetworkManager.is_lan_active():
-					_start()
-				else:
-					_show_error(NetworkManager.last_error)
-			)
 		else:
 			_show_error(NetworkManager.last_error)
 	)
@@ -218,3 +216,13 @@ func _lan_menu() -> void:
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(status_label)
+
+
+func _on_lan_connected() -> void:
+	if lan_join_pending:
+		lan_join_pending = false
+		_start()
+
+func _on_lan_failed() -> void:
+	lan_join_pending = false
+	_show_error(NetworkManager.last_error)
