@@ -193,13 +193,7 @@ func _lan_menu() -> void:
 	ip_input.custom_minimum_size = Vector2(0, 48)
 	page.add_child(ip_input)
 
-	_button(page, "CREAR SALA", func():
-		var error := NetworkManager.host_game()
-		if error == OK:
-			_start()
-		else:
-			_show_error(NetworkManager.last_error)
-	, true)
+	_button(page, "CREAR SALA", _host_lan, true)
 
 	_button(page, "UNIRSE A SALA", func():
 		var error := NetworkManager.join_game(ip_input.text)
@@ -226,3 +220,12 @@ func _on_lan_connected() -> void:
 func _on_lan_failed() -> void:
 	lan_join_pending = false
 	_show_error(NetworkManager.last_error)
+
+
+func _host_lan() -> void:
+	var error := NetworkManager.host_game()
+	if error != OK:
+		_show_error(NetworkManager.last_error)
+		return
+	status_label.text = "SALA CREADA\nIP: " + NetworkManager.get_local_ipv4() + "\nPuerto: 24567\nComparte estos datos y luego entra a la partida."
+	_button(page, "ENTRAR A LA PARTIDA", _start, true)
