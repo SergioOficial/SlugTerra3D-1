@@ -1,6 +1,7 @@
 extends Node
 
 signal connection_established
+signal connection_failed_signal
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 signal remote_player_moved(peer_id: int, world_position: Vector3, yaw: float)
@@ -60,10 +61,12 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	last_error = "No se pudo conectar. Comprueba que ambos móviles estén en la misma Wi-Fi y que la IP sea correcta."
+	connection_failed_signal.emit()
 	multiplayer.multiplayer_peer = null
 
 func _on_server_disconnected() -> void:
 	last_error = "El anfitrión cerró la partida."
+	connection_failed_signal.emit()
 	multiplayer.multiplayer_peer = null
 
 @rpc("any_peer", "call_remote", "reliable")
