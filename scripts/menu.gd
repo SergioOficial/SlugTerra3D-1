@@ -157,6 +157,8 @@ func _open_world() -> void:
 	if error != OK:
 		_show_error("No se pudo abrir el mundo. Código: " + str(error))
 		push_error("[MENU] Error al cargar main.tscn: " + str(error))
+	elif multiplayer.multiplayer_peer != null:
+		LanManager.call_deferred("show_network_overlay")
 
 func _customize() -> void:
 	_clear_page()
