@@ -19,10 +19,10 @@ func host_game() -> Error:
 	multiplayer.multiplayer_peer = peer
 	if not multiplayer.peer_disconnected.is_connected(_on_peer_disconnected):
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
-	print("[LAN] Sala creada. Puerto: ", PORT)
+	print("[LAN] Sala creada. Puerto UDP: ", PORT)
 	for address in IP.get_local_addresses():
 		if address.contains(".") and not address.begins_with("127."):
-			print("[LAN] IP para compartir: ", address)
+			print("[LAN] IP disponible: ", address)
 	return OK
 
 func join_game(address: String) -> Error:
@@ -54,40 +54,39 @@ func leave_game() -> void:
 	peer = null
 
 func _on_connected_to_server() -> void:
-	connection_succeeded.emit()
 	print("[LAN] Conexión establecida.")
+	connection_succeeded.emit()
 
 func _on_connection_failed() -> void:
+	print("[LAN] Conexión perdida o rechazada.")
 	connection_failed.emit()
-	print("[LAN] No se pudo mantener la conexión.")
 
 func publish_player_state(position: Vector3, yaw: float, pitch: float) -> void:
 	if multiplayer.multiplayer_peer == null:
 		return
-	var local_id := multiplayer.get_unique_id()
 	if multiplayer.is_server():
-		_apply_remote_state(local_id, position, yaw, pitch)
-		rpc("receive_player_state", local_id, position, yaw, pitch)
+		var host_id := multiplayer.get_unique_id()
+		rpc("relay_player_state", host_id, position, yaw, pitch)
 	else:
-		rpc_id(1, "receive_player_state", local_id, position, yaw, pitch)
+		rpc_id(1, "receive_player_state", position, yaw, pitch)
 
 @rpc("any_peer", "call_remote", "unreliable")
-func receive_player_state(player_id: int, position: Vector3, yaw: float, pitch: float) -> void:
-	var sender_id := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server():
-		if sender_id == 0:
-			return
-		player_id = sender_id
-		_apply_remote_state(player_id, position, yaw, pitch)
-		rpc("receive_player_state", player_id, position, yaw, pitch)
+func receive_player_state(position: Vector3, yaw: float, pitch: float) -> void:
+	if not multiplayer.is_server():
 		return
-	if sender_id != 1:
+	var player_id := multiplayer.get_remote_sender_id()
+	if player_id <= 1:
 		return
-	_apply_remote_state(player_id, position, yaw, pitch)
+	_apply_player_state(player_id, position, yaw, pitch)
+	rpc("relay_player_state", player_id, position, yaw, pitch)
 
-func _apply_remote_state(player_id: int, position: Vector3, yaw: float, pitch: float) -> void:
+@rpc("authority", "call_remote", "unreliable")
+func relay_player_state(player_id: int, position: Vector3, yaw: float, pitch: float) -> void:
 	if player_id == multiplayer.get_unique_id():
 		return
+	_apply_player_state(player_id, position, yaw, pitch)
+
+func _apply_player_state(player_id: int, position: Vector3, yaw: float, pitch: float) -> void:
 	var avatar: Node3D = remote_players.get(player_id)
 	if not is_instance_valid(avatar):
 		avatar = _create_remote_player(player_id)
@@ -127,9 +126,10 @@ func _create_remote_player(player_id: int) -> Node3D:
 
 func _on_peer_disconnected(player_id: int) -> void:
 	_remove_remote_player(player_id)
-	rpc("remove_remote_player", player_id)
+	if multiplayer.is_server():
+		rpc("remove_remote_player", player_id)
 
-@rpc("any_peer", "call_remote", "reliable")
+@rpc("authority", "call_remote", "reliable")
 func remove_remote_player(player_id: int) -> void:
 	_remove_remote_player(player_id)
 
