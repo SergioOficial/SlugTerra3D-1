@@ -7,10 +7,12 @@ signal connection_succeeded
 signal connection_failed
 
 var peer: ENetMultiplayerPeer
+var connected_address: String = ""
 var remote_players: Dictionary = {}
 
 func host_game() -> Error:
 	leave_game()
+	connected_address = ""
 	peer = ENetMultiplayerPeer.new()
 	var error := peer.create_server(PORT, MAX_CLIENTS)
 	if error != OK:
@@ -29,6 +31,7 @@ func join_game(address: String) -> Error:
 	leave_game()
 	if address.strip_edges().is_empty():
 		return ERR_INVALID_PARAMETER
+	connected_address = address.strip_edges()
 	peer = ENetMultiplayerPeer.new()
 	var error := peer.create_client(address.strip_edges(), PORT)
 	if error != OK:
@@ -180,7 +183,7 @@ func show_network_overlay() -> void:
 	if multiplayer.is_server():
 		label.text = "LAN • ANFITRIÓN\\nIP: %s\\nPuerto UDP: %d" % [get_local_ipv4(), PORT]
 	else:
-		label.text = "LAN • CONECTADO\\nServidor: %s\\nPuerto UDP: %d" % [peer.get_host(), PORT]
+		label.text = "LAN • CONECTADO\\nServidor: %s\\nPuerto UDP: %d" % [connected_address, PORT]
 	label.add_theme_color_override("font_color", Color("#D8FFF5"))
 	label.add_theme_font_size_override("font_size", 15)
 	panel.add_child(label)
