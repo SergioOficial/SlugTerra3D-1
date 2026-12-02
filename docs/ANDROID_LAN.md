@@ -17,7 +17,7 @@ Para publicar en Google Play normalmente se utiliza AAB; para instalarlo manualm
 
 - Los dos teléfonos deben estar conectados a la misma red Wi-Fi.
 - En el teléfono anfitrión: abre **Modo LAN → Crear sala**.
-- Busca la IP local del anfitrión en los detalles de su conexión Wi-Fi (normalmente tiene formato `192.168.x.x` o `10.0.x.x`).
+- Al entrar al mundo, el anfitrión verá su IP y el puerto en un panel dentro del juego. Si aparecen varias redes en la consola, usa la IP de la misma Wi-Fi (normalmente `192.168.x.x` o `10.0.x.x`).
 - En el otro teléfono: abre **Modo LAN**, escribe esa IP y pulsa **Unirse a la sala**.
 - El puerto UDP utilizado es **24567**. No hace falta abrir puertos del router para jugar dentro de la misma Wi-Fi.
 - Si no conecta, comprueba que ambos dispositivos estén en la misma red y que el router no tenga activado el aislamiento de clientes/AP isolation.
