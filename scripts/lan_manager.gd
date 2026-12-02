@@ -64,10 +64,28 @@ func _on_connection_failed() -> void:
 func publish_player_state(position: Vector3, yaw: float, pitch: float) -> void:
 	if multiplayer.multiplayer_peer == null:
 		return
-	rpc("receive_player_state", multiplayer.get_unique_id(), position, yaw, pitch)
+	var local_id := multiplayer.get_unique_id()
+	if multiplayer.is_server():
+		_apply_remote_state(local_id, position, yaw, pitch)
+		rpc("receive_player_state", local_id, position, yaw, pitch)
+	else:
+		rpc_id(1, "receive_player_state", local_id, position, yaw, pitch)
 
 @rpc("any_peer", "call_remote", "unreliable")
 func receive_player_state(player_id: int, position: Vector3, yaw: float, pitch: float) -> void:
+	var sender_id := multiplayer.get_remote_sender_id()
+	if multiplayer.is_server():
+		if sender_id == 0:
+			return
+		player_id = sender_id
+		_apply_remote_state(player_id, position, yaw, pitch)
+		rpc("receive_player_state", player_id, position, yaw, pitch)
+		return
+	if sender_id != 1:
+		return
+	_apply_remote_state(player_id, position, yaw, pitch)
+
+func _apply_remote_state(player_id: int, position: Vector3, yaw: float, pitch: float) -> void:
 	if player_id == multiplayer.get_unique_id():
 		return
 	var avatar: Node3D = remote_players.get(player_id)
