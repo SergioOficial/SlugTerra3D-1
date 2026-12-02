@@ -3,6 +3,9 @@ extends Node
 const PORT: int = 24567
 const MAX_CLIENTS: int = 8
 
+signal connection_succeeded
+signal connection_failed
+
 var peer: ENetMultiplayerPeer
 var remote_players: Dictionary = {}
 
@@ -32,6 +35,12 @@ func join_game(address: String) -> Error:
 		peer = null
 		return error
 	multiplayer.multiplayer_peer = peer
+	if not multiplayer.connected_to_server.is_connected(_on_connected_to_server):
+		multiplayer.connected_to_server.connect(_on_connected_to_server)
+	if not multiplayer.connection_failed.is_connected(_on_connection_failed):
+		multiplayer.connection_failed.connect(_on_connection_failed)
+	if not multiplayer.server_disconnected.is_connected(_on_connection_failed):
+		multiplayer.server_disconnected.connect(_on_connection_failed)
 	print("[LAN] Conectando con ", address, ":", PORT)
 	return OK
 
@@ -43,6 +52,14 @@ func leave_game() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
 	peer = null
+
+func _on_connected_to_server() -> void:
+	connection_succeeded.emit()
+	print("[LAN] Conexión establecida.")
+
+func _on_connection_failed() -> void:
+	connection_failed.emit()
+	print("[LAN] No se pudo mantener la conexión.")
 
 func publish_player_state(position: Vector3, yaw: float, pitch: float) -> void:
 	if multiplayer.multiplayer_peer == null:
