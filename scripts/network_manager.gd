@@ -108,3 +108,10 @@ func relay_player_state(peer_id: int, world_position: Vector3, yaw: float) -> vo
 
 func _apply_remote_state(peer_id: int, world_position: Vector3, yaw: float) -> void:
 	remote_player_moved.emit(peer_id, world_position, yaw)
+
+
+func get_local_ipv4() -> String:
+	for address in IP.get_local_addresses():
+		if address.count(".") == 3 and not address.begins_with("127."):
+			return address
+	return "No disponible";
