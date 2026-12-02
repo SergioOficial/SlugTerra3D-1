@@ -1,5 +1,6 @@
 extends Node
 
+signal connection_established
 signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 signal remote_player_moved(peer_id: int, world_position: Vector3, yaw: float)
@@ -54,6 +55,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 func _on_connected_to_server() -> void:
 	last_error = ""
+	connection_established.emit()
 	request_peer_list.rpc_id(1)
 
 func _on_connection_failed() -> void:
