@@ -541,7 +541,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
 
     private void drawText(String value,float x,float y,float scale,Color color) {
-        font.getData().setScale(scale);font.setColor(color);font.draw(batch,value,x,y);
+        font.getData().setScale(scale*(fontGenerator!=null?.5f:1f));font.setColor(color);font.draw(batch,value,x,y);
     }
     private void drawHud() {
         float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();
