@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.sergio.slugterra3d'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.sergio.slugterra3d'
+        minSdk 23
+        targetSdk 35
+        versionCode 2
+        versionName '1.1.0'
+    }
+}
+
+dependencies {
+    implementation 'com.badlogicgames.gdx:gdx:1.13.1'
+    implementation 'com.badlogicgames.gdx:gdx-backend-android:1.13.1'
+    implementation 'com.badlogicgames.gdx:gdx-bullet:1.13.1'
+    natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-armeabi-v7a'
+    natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-arm64-v8a'
+}
+configurations { natives }
+tasks.register('copyAndroidNatives', Copy) {
+    from configurations.natives
+    into "$buildDir/jniLibs"
+    eachFile { details ->
+        def parts = details.name.split('/')
+        details.path = parts[parts.length - 2] + '/' + parts[parts.length - 1]
+    }
+    include '**/*.so'
+}
+tasks.named('preBuild').configure { dependsOn 'copyAndroidNatives' }
