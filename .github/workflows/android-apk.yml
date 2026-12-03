@@ -35,13 +35,11 @@ jobs:
           apt-get update
           apt-get install -y openjdk-17-jdk curl unzip
 
-          # Localizar el SDK Android real incluido en la imagen.
           SDKMANAGER="$(find / -type f -path '*/cmdline-tools/*/bin/sdkmanager' 2>/dev/null | head -n 1 || true)"
           if [ -z "$SDKMANAGER" ]; then
             echo "No se encontró sdkmanager en la imagen."
             exit 1
           fi
-          # El SDK es la carpeta anterior a /cmdline-tools/..., no cmdline-tools.
           case "$SDKMANAGER" in
             */cmdline-tools/*/bin/sdkmanager) SDK="${SDKMANAGER%%/cmdline-tools/*}" ;;
             */cmdline-tools/bin/sdkmanager) SDK="${SDKMANAGER%%/cmdline-tools*}" ;;
@@ -55,9 +53,10 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses || true
           "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
-          # Verificar la estructura del SDK antes de iniciar Godot.
           test -x "$SDK/platform-tools/adb"
           test -x "$SDK/build-tools/33.0.2/aapt"
+          test -x "$SDK/build-tools/33.0.2/zipalign"
+          test -x "$SDK/build-tools/33.0.2/apksigner"
           test -d "$SDK/platforms/android-33"
           echo "SDK validado: platform-tools, build-tools 33.0.2 y android-33 presentes."
 
@@ -68,13 +67,12 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-          # Descargar las plantillas oficiales que coinciden exactamente con Godot 4.3.
           curl --retry 3 --retry-all-errors -fL \
             "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" \
             -o /tmp/godot-templates.tpz
           mkdir -p /tmp/godot-templates
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
-          TEMPLATE_DIR="$(find /tmp/godot-templates -type f -name android_debug.apk -printf '%h\n' | head -n 1)"
+          TEMPLATE_DIR="$(find /tmp/godot-templates -type f -name android_debug.apk -printf '%h\\n' | head -n 1)"
           if [ -z "$TEMPLATE_DIR" ]; then
             echo "No se encontraron las plantillas Android dentro del paquete oficial."
             find /tmp/godot-templates -maxdepth 4 -type f | head -n 80
@@ -85,10 +83,9 @@ jobs:
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
 
-          # EditorSettings es un archivo ConfigFile, no un recurso .tres.
-          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
-          config_version=5
-
+          # Godot 4 guarda EditorSettings como ConfigFile con versión mayor (editor_settings-4.tres).
+          # La primera línea debe ser una sección INI; config_version no pertenece a este archivo.
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [export]
           android/java_sdk_path="$JAVA_HOME"
           android/android_sdk_path="$SDK"
@@ -102,7 +99,7 @@ jobs:
           echo "ANDROID_HOME=$SDK"
           echo "JAVA_HOME=$JAVA_HOME"
           ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
-          grep -E '^(config_version|android/)' "$HOME/.config/godot/editor_settings-4.3.tres"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Importar y comprobar el proyecto
         shell: bash
@@ -121,6 +118,8 @@ jobs:
           test -s build/SlugTerra3D.apk
           file build/SlugTerra3D.apk
           ls -lh build/SlugTerra3D.apk
+          unzip -t build/SlugTerra3D.apk
+          "$ANDROID_HOME/build-tools/33.0.2/aapt" dump badging build/SlugTerra3D.apk | head -n 5
 
       - name: Publicar la descarga oficial
         uses: softprops/action-gh-release@v2
