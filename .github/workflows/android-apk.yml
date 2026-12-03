@@ -42,6 +42,7 @@ jobs:
           test -s "$APK"
           file "$APK"
           unzip -t "$APK"
+          mkdir -p build
           echo "Verificando bibliotecas nativas dentro del APK..."
           unzip -Z1 "$APK" | tee build/apk-files.txt
           for ABI in arm64-v8a armeabi-v7a; do
@@ -50,40 +51,9 @@ jobs:
               exit 1
             fi
           done
-          grep -E '^lib/(arm64-v8a|armeabi-v7a)/.*\\.so
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          mkdir -p build
-          cp "$APK" build/SlugTerra3D.apk
-          sha256sum build/SlugTerra3D.apk
-          ls -lh build/SlugTerra3D.apk
-
-      - name: Publicar la descarga oficial
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: android-latest
-          name: SlugTerra 3D - APK más reciente
-          body: |
-            SlugTerra 3D para Android.
-            Aplicación Android nativa compilada con LibGDX.
-            Descarga SlugTerra3D.apk e instálalo directamente.
-          files: build/SlugTerra3D.apk
-          overwrite_files: true
-          make_latest: true
-          fail_on_unmatched_files: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Guardar copia del APK en Actions
-        uses: actions/upload-artifact@v4
-        with:
-          name: SlugTerra3D-APK
-          path: build/SlugTerra3D.apk
-          if-no-files-found: error
-          retention-days: 30
- build/apk-files.txt
+          grep -E '^lib/(arm64-v8a|armeabi-v7a)/.*\.so$' build/apk-files.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 8
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          mkdir -p build
           cp "$APK" build/SlugTerra3D.apk
           sha256sum build/SlugTerra3D.apk
           ls -lh build/SlugTerra3D.apk
