@@ -51,16 +51,19 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
           yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses || true
-          "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          "$SDKMANAGER" --sdk_root="$SDK" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
+            "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
           test -x "$SDK/platform-tools/adb"
-          test -x "$SDK/build-tools/33.0.2/aapt"
-          test -x "$SDK/build-tools/33.0.2/zipalign"
-          test -x "$SDK/build-tools/33.0.2/apksigner"
-          test -d "$SDK/platforms/android-33"
-          echo "SDK validado: platform-tools, build-tools 33.0.2 y android-33 presentes."
+          test -x "$SDK/build-tools/34.0.0/aapt"
+          test -x "$SDK/build-tools/34.0.0/zipalign"
+          test -x "$SDK/build-tools/34.0.0/apksigner"
+          test -d "$SDK/platforms/android-34"
+          test -d "$SDK/ndk/23.2.8568313"
+          test -d "$SDK/cmake/3.10.2.4988404"
 
-          mkdir -p "$HOME/.android" "$HOME/.config/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$HOME/.android" "$HOME/.local/share/godot/export_templates/4.3.stable"
           keytool -genkeypair -v \
             -keystore "$HOME/.android/debug.keystore" \
             -storepass android -alias androiddebugkey -keypass android \
@@ -83,43 +86,65 @@ jobs:
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
           test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
 
-          # Godot 4 guarda EditorSettings como ConfigFile con versión mayor (editor_settings-4.tres).
-          # La primera línea debe ser una sección INI; config_version no pertenece a este archivo.
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
-          [export]
-          android/java_sdk_path="$JAVA_HOME"
-          android/android_sdk_path="$SDK"
-          android/debug_keystore="$HOME/.android/debug.keystore"
-          android/debug_keystore_user="androiddebugkey"
-          android/debug_keystore_pass="android"
-          EOF
-
           java -version
           "$SDK/platform-tools/adb" version
-          echo "ANDROID_HOME=$SDK"
-          echo "JAVA_HOME=$JAVA_HOME"
-          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
-          cat "$HOME/.config/godot/editor_settings-4.tres"
+          "$SDK/build-tools/34.0.0/aapt" version
+          echo "SDK Android y plantillas Godot 4.3 preparados."
 
-      - name: Importar y comprobar el proyecto
+      - name: Configurar EditorSettings de Godot mediante EditorPlugin
         shell: bash
         run: |
           set -euxo pipefail
-          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
-          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
-          godot --headless --editor --path . --quit
+          mkdir -p addons/ci_android_setup
+          cat > addons/ci_android_setup/plugin.cfg <<'EOF'
+          [plugin]
+          name="CI Android Setup"
+          description="Configura rutas Android para exportación automatizada."
+          author="CI"
+          version="1.0"
+          script="plugin.gd"
+          EOF
 
-      - name: Exportar APK
+          cat > addons/ci_android_setup/plugin.gd <<'EOF'
+          @tool
+          extends EditorPlugin
+
+          func _enter_tree() -> void:
+              var settings := get_editor_interface().get_editor_settings()
+              settings.set_setting("export/android/java_sdk_path", OS.get_environment("JAVA_HOME"))
+              settings.set_setting("export/android/android_sdk_path", OS.get_environment("ANDROID_HOME"))
+              settings.set_setting("export/android/debug_keystore", OS.get_environment("HOME") + "/.android/debug.keystore")
+              settings.set_setting("export/android/debug_keystore_user", "androiddebugkey")
+              settings.set_setting("export/android/debug_keystore_pass", "android")
+              settings.save()
+              print("CI_ANDROID_SETTINGS_OK")
+          EOF
+
+          cat >> project.godot <<'EOF'
+
+          [editor_plugins]
+          enabled=PackedStringArray("res://addons/ci_android_setup/plugin.cfg")
+          EOF
+
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          grep -q "CI_ANDROID_SETTINGS_OK" /tmp/godot-import.log
+          if grep -E "ERROR:|Parse Error:" /tmp/godot-import.log; then
+            echo "Godot informó errores al inicializar el proyecto."
+            exit 1
+          fi
+
+      - name: Exportar y validar APK Android
         shell: bash
         run: |
           set -euxo pipefail
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/SlugTerra3D.apk
+          godot --headless --path . --export-debug "Android" build/SlugTerra3D.apk 2>&1 | tee /tmp/godot-export.log
           test -s build/SlugTerra3D.apk
           file build/SlugTerra3D.apk
           ls -lh build/SlugTerra3D.apk
           unzip -t build/SlugTerra3D.apk
-          "$ANDROID_HOME/build-tools/33.0.2/aapt" dump badging build/SlugTerra3D.apk | head -n 5
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/SlugTerra3D.apk | head -n 8
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/SlugTerra3D.apk
 
       - name: Publicar la descarga oficial
         uses: softprops/action-gh-release@v2
