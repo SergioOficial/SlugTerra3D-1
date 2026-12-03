@@ -26,6 +26,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     private final Array<Model> owned = new Array<>();
     private final Array<ModelInstance> world = new Array<>();
     private final Array<Slug> slugs = new Array<>();
+    private Model[] slugModels;
     private SpriteBatch batch;
     private ShapeRenderer shapes;
     private BitmapFont font;
@@ -37,7 +38,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     private String shirt = "AZUL";
     private int shirtIndex = 0;
     private long saveTime = 0;
-    private static class Slug { Vector3 p; int kind; boolean alive=true; Slug(float x,float z,int k){p=new Vector3(x,.45f,z);kind=k;} }
+    private static class Slug { Vector3 p; int kind; boolean alive=true; Model model; Slug(float x,float z,int k,Model m){p=new Vector3(x,.45f,z);kind=k;model=m;} }
 
     @Override public void create() {
         Gdx.graphics.setVSync(true);
@@ -53,7 +54,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean touchDown(int x,int y,int pointer,int button) {
                 float sy=Gdx.graphics.getHeight()-y, w=Gdx.graphics.getWidth(), h=Gdx.graphics.getHeight();
-                if(menu) { if(sy>h*.27f && sy<h*.48f) { menu=false; customizing=false; } else if(sy<h*.27f && sy>h*.12f) { newGame(); menu=false; } else if(sy>h*.48f) { customizing=true; menu=false; } return true; }
+                if(menu) { if(customizing) { if(sy>h*.30f && sy<h*.60f) { shirtIndex=(shirtIndex+1)%6; save(); } else { customizing=false; } } else if(sy>h*.27f && sy<h*.48f) { menu=false; } else if(sy<h*.27f && sy>h*.12f) { newGame(); menu=false; } else if(sy>h*.48f) { customizing=true; } return true; }
                 if(inventory) { if(sy>h*.78f) inventory=false; else if(sy>h*.55f) { fire=Math.max(0,fire-1); water++; save(); } return true; }
                 if(x<w*.34f && sy<h*.52f) { moving=true; moveX=x; moveY=sy; }
                 else if(x>w*.70f && sy<h*.52f) { looking=true; lookX=x; lookY=sy; }
@@ -98,7 +99,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         for(int i=0;i<85;i++){float x=MathUtils.random(-45,45),z=MathUtils.random(-45,45);add(lights[i%3],x,.35f,z);}
         add(makeBox(7,.12f,65,new Color(.02f,.25f,.38f,1),true),28,-.25f,-8);
         Model[] slugModels={makeSphere(.48f,new Color(1,.30f,.17f,1),true),makeSphere(.48f,new Color(.15f,.78f,.95f,1),true),makeSphere(.48f,new Color(.66f,.35f,1,1),true)};
-        for(int i=0;i<9;i++){int k=i%3;float x=MathUtils.random(-35,35),z=MathUtils.random(-35,35);slugs.add(new Slug(x,z,k));add(slugModels[k],x,.45f,z);}
+        this.slugModels=slugModels;
+        for(int i=0;i<9;i++){int k=i%3;float x=MathUtils.random(-35,35),z=MathUtils.random(-35,35);slugs.add(new Slug(x,z,k,slugModels[k]));}
     }
     private void load(){var p=Gdx.app.getPreferences("slugterra");fire=p.getInteger("fire",2);water=p.getInteger("water",1);energy=p.getInteger("energy",0);captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);shirtIndex=p.getInteger("shirt",0);}
     private void save(){var p=Gdx.app.getPreferences("slugterra");p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);p.putInteger("captured",captured);p.putInteger("quest",quest);p.putInteger("shirt",shirtIndex);p.flush();}
@@ -130,7 +132,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         float dt=Math.min(Gdx.graphics.getDeltaTime(),.04f);update(dt);
         ScreenUtils.clear(.025f,.055f,.075f,1,true);
         if(!menu){models.begin(camera);for(ModelInstance i:world)models.render(i,environment);
-            for(Slug s:slugs)if(s.alive){ModelInstance temp=new ModelInstance(owned.get(owned.size-3+s.kind));temp.transform.setToTranslation(s.p);models.render(temp,environment);}
+            for(Slug s:slugs)if(s.alive){ModelInstance temp=new ModelInstance(s.model);temp.transform.setToTranslation(s.p);models.render(temp,environment);}
             models.end();}
         drawHud();
     }
