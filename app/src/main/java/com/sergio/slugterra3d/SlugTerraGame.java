@@ -33,6 +33,8 @@ public class SlugTerraGame extends ApplicationAdapter {
     private Environment environment;
     private PerspectiveCamera camera;
     private final Array<Model> owned = new Array<>();
+    private final Array<Texture> ownedTextures = new Array<>();
+    private Texture surfaceTexture, barkTexture;
     private final Array<ModelInstance> world = new Array<>();
     private final Array<Slug> slugs = new Array<>();
     private final Array<Projectile> projectiles = new Array<>();
@@ -42,14 +44,16 @@ public class SlugTerraGame extends ApplicationAdapter {
 
     private float yaw = 0, pitch = 0, health = 100;
     private float px = 0, pz = 7, speed = 5.2f;
-    private float moveX, moveY, lookX, lookY, walkTime = 0, jumpTime = 0, fireCooldown = 0;
+    private float moveX, moveY, moveOriginX, moveOriginY, lookX, lookY, walkTime = 0, jumpTime = 0, fireCooldown = 0;
+    private int movePointer = -1, lookPointer = -1;
+    private static final float JOYSTICK_RADIUS = 72f;
     private boolean moving, looking, menu = true, inventory = false, running = false;
     private int screen = 0; // 0 menu, 1 heroes, 2 armory, 3 collection, 4 credits, 5 LAN
     private int selectedHero = 0, selectedWeapon = 0, selectedSlug = 0;
     private int fire = 8, water = 5, energy = 3, captured = 0, quest = 0;
     private final String[] heroNames = {"ELI SHANE", "TRIXIE STING", "KORD ZANE", "PRONTO", "JUNJIE"};
     private final String[] weaponNames = {"LANZADOR SLUG", "LANZADOR RÁPIDO", "LANZADOR PESADO"};
-    private final String[] slugNames = {"BURPY · FUEGO", "FROSTCRAWLER · HIELO", "JOULES · ENERGÍA"};
+    private final String[] slugNames = {"BURPY · INFURNUS", "FROSTCRAWLER · HIELO", "JOULES · TAZERLING", "HOVERBUG · AIRE", "BOON DOC · CURACIÓN", "ARACHNET · TELARAÑA", "NEGASHADE · SOMBRA", "ENIGMO · ILUSIÓN", "FLARINGO · FUEGO"};
     private final Color[] heroColors = {
         new Color(0.88f,0.30f,0.13f,1), new Color(0.72f,0.25f,0.65f,1),
         new Color(0.20f,0.53f,0.34f,1), new Color(0.86f,0.66f,0.19f,1),
@@ -57,7 +61,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     };
     private final Color[] slugColors = {
         new Color(1f,0.25f,0.10f,1), new Color(0.16f,0.72f,1f,1),
-        new Color(0.70f,0.30f,1f,1)
+        new Color(0.70f,0.30f,1f,1), new Color(.25f,.85f,.45f,1), new Color(.95f,.78f,.18f,1), new Color(.18f,.48f,.28f,1), new Color(.10f,.10f,.18f,1), new Color(.22f,.82f,.72f,1), new Color(1f,.42f,.12f,1)
     };
 
     private Model torsoModel, headModel, hairModel, armModel, legModel, bootModel, beltModel;
@@ -103,7 +107,11 @@ public class SlugTerraGame extends ApplicationAdapter {
         batch = new SpriteBatch();
         shapes = new ShapeRenderer();
         font = new BitmapFont();
-        font.getData().setScale(1.15f);
+        font.setUseIntegerPositions(false);
+        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        font.getData().setScale(1.25f);
+        surfaceTexture = makePatternTexture(new Color(.42f,.48f,.40f,1),new Color(.72f,.76f,.63f,1),731);
+        barkTexture = makePatternTexture(new Color(.25f,.13f,.075f,1),new Color(.48f,.29f,.14f,1),912);
 
         environment = new Environment();
         environment.set(new ColorAttribute(ColorAttribute.AmbientLight,.67f,.70f,.73f,1));
@@ -148,9 +156,7 @@ public class SlugTerraGame extends ApplicationAdapter {
                         save();
                     } else if(screen==3) {
                         if(ny<.17f) screen=0;
-                        else if(nx<.48f) selectedSlug=0;
-                        else if(nx<.72f) selectedSlug=1;
-                        else selectedSlug=2;
+                        else selectedSlug=MathUtils.clamp((int)((.62f-ny)/.043f),0,slugNames.length-1);
                         save();
                     } else if(screen==4) {
                         if(ny<.25f) screen=0;
@@ -163,26 +169,28 @@ public class SlugTerraGame extends ApplicationAdapter {
                 }
 
                 if(inventory) { if(ny<.30f || nx>.82f) inventory=false; return true; }
-                if(nx<.28f && ny<.48f) { moving=true;moveX=x;moveY=sy;return true; }
+                if(nx<.30f && ny<.55f) { moving=true;movePointer=pointer;moveOriginX=moveX=x;moveOriginY=moveY=sy;return true; }
                 if(nx>.72f && ny<.32f) { shootSlug();return true; }
                 if(nx>.72f && ny<.50f) { captureSlug();return true; }
                 if(nx>.72f && ny<.68f) { jumpTime=.55f;return true; }
                 if(nx<.18f && ny>.78f) { inventory=true;return true; }
-                if(nx>.38f && nx<.70f && ny<.55f) { looking=true;lookX=x;lookY=sy;return true; }
+                if(nx>=.30f && ny<.94f) { looking=true;lookPointer=pointer;lookX=x;lookY=sy;return true; }
                 return true;
             }
             @Override public boolean touchDragged(int x,int y,int pointer) {
                 float sy=Gdx.graphics.getHeight()-y;
-                if(moving) { moveX=x;moveY=sy; }
-                if(looking) {
-                    yaw+=(x-lookX)*.20f;
-                    pitch=MathUtils.clamp(pitch+(sy-lookY)*.12f,-18,24);
+                if(moving && pointer==movePointer) { moveX=x;moveY=sy; }
+                if(looking && pointer==lookPointer) {
+                    yaw+=(x-lookX)*.24f;
+                    pitch=MathUtils.clamp(pitch+(sy-lookY)*.16f,-28,32);
                     lookX=x;lookY=sy;
                 }
                 return true;
             }
             @Override public boolean touchUp(int x,int y,int pointer,int button) {
-                moving=false;looking=false;return true;
+                if(pointer==movePointer) { moving=false;movePointer=-1; }
+                if(pointer==lookPointer) { looking=false;lookPointer=-1; }
+                return true;
             }
             @Override public boolean keyDown(int key) {
                 if(key==Input.Keys.ESCAPE || key==Input.Keys.BACK) {
@@ -204,51 +212,73 @@ public class SlugTerraGame extends ApplicationAdapter {
         });
     }
 
+    private Texture makePatternTexture(Color base,Color detail,int seed) {
+        Pixmap pixmap=new Pixmap(128,128,Pixmap.Format.RGBA8888);
+        pixmap.setColor(base);pixmap.fill();
+        java.util.Random random=new java.util.Random(seed);
+        for(int i=0;i<1800;i++) {
+            float shade=.18f+random.nextFloat()*.42f;
+            pixmap.setColor(detail.r,detail.g,detail.b,shade);
+            int x=random.nextInt(128),y=random.nextInt(128);
+            pixmap.drawPixel(x,y);
+            if(i%9==0)pixmap.drawLine(x,y,Math.min(127,x+random.nextInt(4)),Math.min(127,y+random.nextInt(4)));
+        }
+        Texture texture=new Texture(pixmap);pixmap.dispose();
+        texture.setWrap(Texture.TextureWrap.Repeat,Texture.TextureWrap.Repeat);
+        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        ownedTextures.add(texture);return texture;
+    }
+    private Material material(Color c,boolean glow,boolean bark) {
+        Texture texture=bark?barkTexture:surfaceTexture;
+        Material m=texture==null?new Material():new Material(TextureAttribute.createDiffuse(texture));
+        m.set(ColorAttribute.createDiffuse(c));
+        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.35f)));
+        return m;
+    }
     private Model makeBox(float w,float h,float d,Color c,boolean glow) {
-        Material m=new Material(ColorAttribute.createDiffuse(c));
+        Material m=material(c,glow,false);
         if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.35f)));
         Model model=builder.createBox(w,h,d,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
         owned.add(model);return model;
     }
     private Model makeSphere(float w,float h,float d,Color c,boolean glow) {
-        Material m=new Material(ColorAttribute.createDiffuse(c));
-        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.72f)));
+        Material m=material(c,glow,false);
         Model model=builder.createSphere(w,h,d,20,16,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
         owned.add(model);return model;
     }
     private Model makeCylinder(float w,float h,float d,Color c) {
-        Model model=builder.createCylinder(w,h,d,16,new Material(ColorAttribute.createDiffuse(c)),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+        Model model=builder.createCylinder(w,h,d,24,material(c,false,true),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
         owned.add(model);return model;
     }
     private void addWorld(Model m,float x,float y,float z) {
         ModelInstance i=new ModelInstance(m);i.transform.setToTranslation(x,y,z);world.add(i);
     }
     private void buildAssets() {
-        torsoModel=makeBox(.82f,1.05f,.48f,Color.WHITE,false);
+        torsoModel=makeSphere(.82f,1.05f,.58f,Color.WHITE,false);
         headModel=makeSphere(.66f,.72f,.62f,new Color(.88f,.66f,.49f,1),false);
         hairModel=makeSphere(.72f,.40f,.68f,new Color(.20f,.10f,.06f,1),false);
-        armModel=makeBox(.25f,.76f,.28f,Color.WHITE,false);
-        legModel=makeBox(.31f,.82f,.34f,new Color(.14f,.17f,.22f,1),false);
-        bootModel=makeBox(.38f,.22f,.55f,new Color(.10f,.12f,.16f,1),false);
+        armModel=makeSphere(.30f,.82f,.34f,Color.WHITE,false);
+        legModel=makeSphere(.35f,.88f,.38f,new Color(.14f,.17f,.22f,1),false);
+        bootModel=makeSphere(.42f,.27f,.58f,new Color(.10f,.12f,.16f,1),false);
         beltModel=makeBox(.86f,.16f,.52f,new Color(.10f,.10f,.12f,1),false);
         heroTorsoModels=new Model[5];heroArmModels=new Model[5];heroHairModels=new Model[5];
         Color[] hairColors={new Color(.25f,.12f,.07f,1),new Color(.12f,.08f,.10f,1),new Color(.18f,.13f,.09f,1),new Color(.54f,.34f,.12f,1),new Color(.10f,.08f,.08f,1)};
         for(int i=0;i<5;i++) {
-            heroTorsoModels[i]=makeBox(.82f,1.05f,.48f,heroColors[i],false);
-            heroArmModels[i]=makeBox(.25f,.76f,.28f,heroColors[i],false);
+            heroTorsoModels[i]=makeSphere(.84f,1.08f,.60f,heroColors[i],false);
+            heroArmModels[i]=makeSphere(.30f,.82f,.34f,heroColors[i],false);
             heroHairModels[i]=makeSphere(.72f,.40f,.68f,hairColors[i],false);
         }
 
-        slugBodyModels=new Model[3];slugHeadModels=new Model[3];slugEyeModels=new Model[3];slugPupilModels=new Model[3];slugTailModels=new Model[3];
-        for(int i=0;i<3;i++) {
+        slugBodyModels=new Model[slugNames.length];slugHeadModels=new Model[slugNames.length];slugEyeModels=new Model[slugNames.length];slugPupilModels=new Model[slugNames.length];slugTailModels=new Model[slugNames.length];
+        for(int i=0;i<slugNames.length;i++) {
             slugBodyModels[i]=makeSphere(1.05f,.66f,.72f,slugColors[i],true);
             slugHeadModels[i]=makeSphere(.68f,.60f,.66f,slugColors[i].cpy().lerp(Color.WHITE,.12f),true);
             slugEyeModels[i]=makeSphere(.18f,.20f,.14f,Color.WHITE,false);
             slugPupilModels[i]=makeSphere(.08f,.10f,.07f,new Color(.04f,.05f,.08f,1),false);
             slugTailModels[i]=makeSphere(.72f,.24f,.32f,slugColors[i].cpy().mul(.78f),true);
         }
-        projectileModels=new Model[3];
-        for(int i=0;i<3;i++)projectileModels[i]=makeSphere(.34f,.34f,.72f,slugColors[i],true);
+        projectileModels=new Model[slugNames.length];
+        for(int i=0;i<slugNames.length;i++)projectileModels[i]=makeSphere(.34f,.34f,.72f,slugColors[i],true);
         remoteModel=makeSphere(.75f,1.35f,.55f,new Color(.20f,.85f,1f,1),true);
     }
 
@@ -275,8 +305,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         }
         addWorld(makeBox(8,.16f,68,new Color(.02f,.22f,.38f,1),true),27,-.22f,-10);
 
-        for(int i=0;i<15;i++) {
-            int kind=i%3;
+        for(int i=0;i<45;i++) {
+            int kind=i%slugNames.length;
             slugs.add(new Slug(MathUtils.random(-38,38),MathUtils.random(-38,38),kind));
         }
     }
@@ -353,7 +383,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);
         selectedHero=MathUtils.clamp(p.getInteger("hero",0),0,4);
         selectedWeapon=MathUtils.clamp(p.getInteger("weapon",0),0,2);
-        selectedSlug=MathUtils.clamp(p.getInteger("slug",0),0,2);
+        selectedSlug=MathUtils.clamp(p.getInteger("slug",0),0,slugNames.length-1);
         px=p.getFloat("playerX",0);pz=p.getFloat("playerZ",7);
     }
     private void save() {
@@ -364,8 +394,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         p.putFloat("playerX",px);p.putFloat("playerZ",pz);p.flush();
     }
 
-    private int ammoFor(int kind) { return kind==0?fire:(kind==1?water:energy); }
-    private void useAmmo(int kind) { if(kind==0)fire--;else if(kind==1)water--;else energy--; }
+    private int ammoFor(int kind) { int type=kind%3;return type==0?fire:(type==1?water:energy); }
+    private void useAmmo(int kind) { int type=kind%3;if(type==0)fire--;else if(type==1)water--;else energy--; }
     private void shootSlug() {
         if(fireCooldown>0)return;
         int kind=selectedSlug;
@@ -389,7 +419,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         }
         if(nearest!=null) {
             nearest.alive=false;captured++;
-            if(nearest.kind==0)fire+=2;else if(nearest.kind==1)water+=2;else energy+=2;
+            if(nearest.kind%3==0)fire+=2;else if(nearest.kind%3==1)water+=2;else energy+=2;
             quest=Math.min(5,quest+1);save();
         }
     }
@@ -398,10 +428,12 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(menu)return;
         float forward=0,side=0;
         if(moving) {
-            float dx=moveX-Gdx.graphics.getWidth()*.15f;
-            float dy=moveY-Gdx.graphics.getHeight()*.20f;
-            side=MathUtils.clamp(dx/80f,-1,1);
-            forward=MathUtils.clamp(dy/80f,-1,1);
+            float dx=moveX-moveOriginX;
+            float dy=moveY-moveOriginY;
+            float distance=(float)Math.sqrt(dx*dx+dy*dy);
+            float scale=distance>JOYSTICK_RADIUS?JOYSTICK_RADIUS/distance:1f;
+            side=MathUtils.clamp(dx*scale/JOYSTICK_RADIUS,-1,1);
+            forward=MathUtils.clamp(dy*scale/JOYSTICK_RADIUS,-1,1);
         }
         if(Gdx.input.isKeyPressed(Input.Keys.W))forward=1;
         if(Gdx.input.isKeyPressed(Input.Keys.S))forward=-1;
@@ -419,7 +451,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(jumpTime>0)jumpTime=Math.max(0,jumpTime-dt);
 
         Vector3 lookDir=new Vector3(-MathUtils.sin(rad),0,-MathUtils.cos(rad)).nor();
-        Vector3 target=new Vector3(px,1.15f+(jumpTime>0?.5f:0),pz);
+        Vector3 target=new Vector3(px,1.15f+(jumpTime>0?.5f:0)+pitch*.055f,pz);
         Vector3 desired=target.cpy().sub(lookDir.cpy().scl(5.6f)).add(0,2.8f,0);
         camera.position.lerp(desired,Math.min(1,dt*6f));
         camera.direction.set(target.cpy().sub(camera.position).nor());
@@ -431,7 +463,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             if(p.life>.28f) {
                 for(Slug slugTarget:slugs) if(slugTarget.alive && Vector3.dst(p.p.x,p.p.y,p.p.z,slugTarget.p.x,slugTarget.p.y,slugTarget.p.z)<1.05f) {
                     slugTarget.alive=false;captured++;
-                    if(slugTarget.kind==0)fire+=2;else if(slugTarget.kind==1)water+=2;else energy+=2;
+                    if(slugTarget.kind%3==0)fire+=2;else if(slugTarget.kind%3==1)water+=2;else energy+=2;
                     quest=Math.min(5,quest+1);save();p.life=3f;break;
                 }
             }
@@ -498,7 +530,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             } else if(screen==3) {
                 drawText("ALMACÉN DE BABOSAS",w*.37f,h*.68f,1.5f,Color.WHITE);
                 drawText("FUEGO: "+fire+"  ·  HIELO: "+water+"  ·  ENERGÍA: "+energy,w*.30f,h*.51f,1.1f,Color.WHITE);
-                for(int i=0;i<3;i++)drawText((i==selectedSlug?"▶ ":"")+slugNames[i],w*.34f,h*(.40f-i*.09f),.95f,i==selectedSlug?Color.GREEN:Color.WHITE);
+                for(int i=0;i<slugNames.length;i++)drawText((i==selectedSlug?"▶ ":"")+slugNames[i],w*.25f,h*(.46f-i*.043f),.72f,i==selectedSlug?Color.GREEN:Color.WHITE);
                 drawText("CAPTURADAS: "+captured,w*.41f,h*.19f,.9f,Color.WHITE);
                 drawText("VOLVER",w*.46f,h*.10f,1.1f,Color.WHITE);
             } else if(screen==4) {
@@ -530,8 +562,13 @@ public class SlugTerraGame extends ApplicationAdapter {
 
         shapes.begin(ShapeRenderer.ShapeType.Filled);
         if(!menu) {
-            shapes.setColor(.10f,.65f,.63f,.20f);shapes.circle(w*.15f,h*.20f,57);
-            shapes.setColor(.15f,.90f,.83f,.30f);shapes.circle(w*.15f,h*.20f,22);
+            float baseX=moving?moveOriginX:w*.15f,baseY=moving?moveOriginY:h*.20f;
+            shapes.setColor(.02f,.05f,.08f,.62f);shapes.circle(baseX,baseY,JOYSTICK_RADIUS+8);
+            shapes.setColor(.10f,.65f,.63f,.32f);shapes.circle(baseX,baseY,JOYSTICK_RADIUS);
+            float knobX=moving?moveX:baseX,knobY=moving?moveY:baseY;
+            float kdx=knobX-baseX,kdy=knobY-baseY,kd=(float)Math.sqrt(kdx*kdx+kdy*kdy);
+            if(kd>JOYSTICK_RADIUS){knobX=baseX+kdx*JOYSTICK_RADIUS/kd;knobY=baseY+kdy*JOYSTICK_RADIUS/kd;}
+            shapes.setColor(.15f,.90f,.83f,.78f);shapes.circle(knobX,knobY,25);
             shapes.setColor(.15f,.15f,.19f,.55f);shapes.circle(w*.87f,h*.19f,39);
             shapes.circle(w*.87f,h*.39f,34);shapes.circle(w*.87f,h*.59f,34);
             shapes.setColor(.35f,.85f,.78f,.35f);shapes.rect(w*.035f,h*.83f,w*.12f,h*.07f);
@@ -618,5 +655,6 @@ public class SlugTerraGame extends ApplicationAdapter {
         stopLan();
         models.dispose();batch.dispose();shapes.dispose();font.dispose();
         for(Model m:owned)m.dispose();
+        for(Texture t:ownedTextures)t.dispose();
     }
 }
