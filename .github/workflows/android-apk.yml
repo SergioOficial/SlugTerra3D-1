@@ -158,8 +158,22 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          SETTINGS_FILE="$HOME/.config/godot/editor_settings-4.3.tres"
+          echo "Comprobando rutas Android guardadas en EditorSettings:"
+          grep -E 'export/android/(java_sdk_path|android_sdk_path|debug_keystore)' "$SETTINGS_FILE" | sed -E 's/(debug_keystore_pass|debug_keystore_user).*/\\1=<oculto>/'
+          test -d "$ANDROID_HOME/platforms/android-34"
+          test -d "$ANDROID_HOME/build-tools/34.0.0"
+          test -s "$HOME/.android/debug.keystore"
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/SlugTerra3D.apk 2>&1 | tee /tmp/godot-export.log
+          set +e
+          godot --headless --verbose --path . --export-debug "Android" build/SlugTerra3D.apk 2>&1 | tee /tmp/godot-export.log
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          if [ "$GODOT_EXIT" -ne 0 ]; then
+            echo "Godot exportó con código $GODOT_EXIT. Mensajes Android relevantes:"
+            grep -iE 'android|export|keystore|sdk|jdk|ndk|error|warning|template|gradle' /tmp/godot-export.log | tail -n 160 || true
+            exit "$GODOT_EXIT"
+          fi
           test -s build/SlugTerra3D.apk
           file build/SlugTerra3D.apk
           ls -lh build/SlugTerra3D.apk
