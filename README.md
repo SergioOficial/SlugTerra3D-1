@@ -1,29 +1,32 @@
 # SlugTerra 3D
 
-Proyecto Godot 4.x independiente. Aventura 3D en primera persona, vertical y offline.
+[![DESCARGAR APK](https://img.shields.io/badge/ANDROID-DESCARGAR%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
 
-## Instalar en Android
+## Instalar
 
-[![Instalar SlugTerra 3D](https://img.shields.io/badge/ANDROID-INSTALAR%20APK-35A86B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
+1. Pulsa **DESCARGAR APK**.
+2. Abre el archivo descargado en tu Android.
+3. Autoriza la instalación si el teléfono lo solicita.
+4. Abre **SlugTerra 3D** y juega.
 
-Pulsa el botón **Instalar APK** desde tu teléfono Android. Si Android lo solicita, permite la instalación desde esa fuente. La descarga se actualiza automáticamente cuando termina correctamente la compilación de GitHub Actions.
+La descarga oficial se publica aquí en GitHub. Cuando haya una nueva versión, el enlace se actualizará con el APK más reciente.
 
-También puedes abrir [todas las compilaciones](https://github.com/SergioOficial/SlugTerra3D-1/actions/workflows/android-apk.yml) y descargar el artefacto **SlugTerra3D-APK**.
+## Sobre el juego
 
-## Abrir en Godot
-Abre Godot y selecciona directamente la carpeta raíz del repositorio (donde está `project.godot`).
+Aventura 3D de exploración y acción, en primera persona y sin conexión a Internet.
 
-## Incluye
-- Bosque subterráneo procedural con árboles, hongos luminosos, río y niebla.
-- Cámara en primera persona, joystick táctil, giro por arrastre, salto y correr.
-- Personalización de ropa, tono de piel, cara y peinado.
-- Babosas capturables, inventario y selección de babosa equipada.
-- Lanzador con proyectiles.
-- Misiones de historia y guardado local en `user://slugterra_save.cfg`.
-- Funciona sin conexión.
+- Explora un bosque subterráneo con árboles, hongos luminosos, río y niebla.
+- Captura y equipa babosas.
+- Personaliza tu personaje.
+- Usa el lanzador y completa misiones.
+- Guarda tu progreso en el dispositivo.
 
 ## Controles
-- PC: WASD, Shift, Espacio, E, clic izquierdo, I.
-- Móvil: joystick izquierdo; arrastra la mitad derecha para mirar; botones de salto, disparo, captura y mochila.
 
-La versión es una base jugable/prototipo. Los modelos son geométricos low-poly generados por código; todavía no contiene cinemáticas ni doblaje.
+- Joystick izquierdo: moverte.
+- Arrastrar la parte derecha: mirar.
+- Botones de pantalla: saltar, disparar, capturar y abrir la mochila.
+
+## Descargas
+
+[Ver versiones y APK en GitHub](https://github.com/SergioOficial/SlugTerra3D-1/releases)
