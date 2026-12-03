@@ -26,5 +26,6 @@ tasks.register('copyAndroidNatives', Copy) {
     from { configurations.natives.collect { zipTree(it) } }
     into "$buildDir/jniLibs"
     include '**/*.so'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 tasks.named('preBuild').configure { dependsOn 'copyAndroidNatives' }
