@@ -4,7 +4,7 @@
 
 ### Explora un mundo oculto. Captura babosas. Vive tu aventura.
 
-**Una aventura 3D para Android, lista para instalar y jugar.
+**Una aventura 3D para Android, lista para instalar y jugar.**
 
 > **Motor:** LibGDX · **App:** Android nativa · **Godot:** ya no se utiliza para compilar.**
 
