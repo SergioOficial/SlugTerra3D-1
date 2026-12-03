@@ -69,7 +69,8 @@ public class SlugTerraGame extends ApplicationAdapter {
 
     private volatile boolean lanRunning = false;
     private volatile String lanStatus = "Desconectado";
-    private volatile float remoteX = 0, remoteZ = 0;
+    private volatile float remoteX = 0, remoteZ = 0, remoteYaw = 0;
+    private volatile int remoteHero = 0;
     private Thread lanThread;
     private ServerSocket lanServer;
     private Socket lanSocket;
@@ -426,6 +427,14 @@ public class SlugTerraGame extends ApplicationAdapter {
 
         for(Projectile p:projectiles) {
             p.life+=dt;p.phase+=dt*14f;p.p.mulAdd(p.velocity,dt);
+            // Impacto de babosa: el proyectil la envuelve y la convierte en munición capturada.
+            if(p.life>.28f) {
+                for(Slug target:slugs) if(target.alive && Vector3.dst(p.p.x,p.p.y,p.p.z,target.p.x,target.p.y,target.p.z)<1.05f) {
+                    target.alive=false;captured++;
+                    if(target.kind==0)fire+=2;else if(target.kind==1)water+=2;else energy+=2;
+                    quest=Math.min(5,quest+1);save();p.life=3f;break;
+                }
+            }
         }
         for(int i=projectiles.size-1;i>=0;i--) {
             Projectile p=projectiles.get(i);
@@ -443,13 +452,14 @@ public class SlugTerraGame extends ApplicationAdapter {
             renderHero(walkTime);
             for(Slug s:slugs)renderSlug(s,dt);
             for(Projectile p:projectiles) {
-                float pulse=MathUtils.clamp(p.life*7f,.12f,1f)*(1f+MathUtils.sin(p.phase)*.14f);
-                p.model.transform.idt().translate(p.p).rotate(Vector3.Y,yaw).scale(pulse,pulse,pulse*1.45f);
+                float morph=MathUtils.clamp(p.life/.28f,.08f,1f);
+                float pulse=morph*(1f+MathUtils.sin(p.phase)*.14f);
+                p.model.transform.idt().translate(p.p).rotate(Vector3.Y,yaw+p.phase*18f).rotate(Vector3.X,p.phase*9f).scale(pulse,pulse,pulse*(1.15f+MathUtils.sin(p.phase)*.18f));
                 models.render(p.model,environment);
             }
             if(lanRunning) {
                 ModelInstance other=new ModelInstance(remoteModel);
-                other.transform.setToTranslation(remoteX,.9f,remoteZ);
+                other.transform.setToTranslation(remoteX,.9f,remoteZ).rotate(Vector3.Y,remoteYaw);
                 models.render(other,environment);
             }
             models.end();
@@ -572,8 +582,8 @@ public class SlugTerraGame extends ApplicationAdapter {
             PrintWriter out=new PrintWriter(peer.getOutputStream(),true)) {
             while(!peer.isClosed()&&!Thread.currentThread().isInterrupted()) {
                 String line;
-                if(host) {line=in.readLine();if(line==null)break;parseRemote(line);out.println(px+","+pz);}
-                else {out.println(px+","+pz);line=in.readLine();if(line==null)break;parseRemote(line);}
+                if(host) {line=in.readLine();if(line==null)break;parseRemote(line);out.println(px+","+pz+","+yaw+","+selectedHero);}
+                else {out.println(px+","+pz+","+yaw+","+selectedHero);line=in.readLine();if(line==null)break;parseRemote(line);}
             }
         } catch(Exception e) {lanStatus="Conexión LAN cerrada";}
         finally {lanRunning=false;try{peer.close();}catch(Exception ignored){}}
@@ -593,7 +603,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         return "IP no disponible";
     }
     private void parseRemote(String line) {
-        try {String[] v=line.split(",");if(v.length>=2){remoteX=MathUtils.clamp(Float.parseFloat(v[0]),-55,55);remoteZ=MathUtils.clamp(Float.parseFloat(v[1]),-55,55);}}
+        try {String[] v=line.split(",");if(v.length>=2){remoteX=MathUtils.clamp(Float.parseFloat(v[0]),-55,55);remoteZ=MathUtils.clamp(Float.parseFloat(v[1]),-55,55);if(v.length>=3)remoteYaw=Float.parseFloat(v[2]);if(v.length>=4)remoteHero=MathUtils.clamp(Integer.parseInt(v[3]),0,4);}}
         catch(Exception ignored) {}
     }
     private void stopLan() {
