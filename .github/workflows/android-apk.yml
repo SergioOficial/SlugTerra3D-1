@@ -41,13 +41,25 @@ jobs:
             echo "No se encontró sdkmanager en la imagen."
             exit 1
           fi
-          SDK="$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")"
-          echo "SDK Android: $SDK"
+          # El SDK es la carpeta anterior a /cmdline-tools/..., no cmdline-tools.
+          case "$SDKMANAGER" in
+            */cmdline-tools/*/bin/sdkmanager) SDK="${SDKMANAGER%%/cmdline-tools/*}" ;;
+            */cmdline-tools/bin/sdkmanager) SDK="${SDKMANAGER%%/cmdline-tools*}" ;;
+            *) echo "Ruta de sdkmanager inesperada: $SDKMANAGER"; exit 1 ;;
+          esac
+          test -d "$SDK"
+          echo "SDK Android raíz: $SDK"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
           yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses || true
           "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+
+          # Verificar la estructura del SDK antes de iniciar Godot.
+          test -x "$SDK/platform-tools/adb"
+          test -x "$SDK/build-tools/33.0.2/aapt"
+          test -d "$SDK/platforms/android-33"
+          echo "SDK validado: platform-tools, build-tools 33.0.2 y android-33 presentes."
 
           mkdir -p "$HOME/.android" "$HOME/.config/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
           keytool -genkeypair -v \
@@ -87,6 +99,8 @@ jobs:
 
           java -version
           "$SDK/platform-tools/adb" version
+          echo "ANDROID_HOME=$SDK"
+          echo "JAVA_HOME=$JAVA_HOME"
           ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
           grep -E '^(config_version|android/)' "$HOME/.config/godot/editor_settings-4.3.tres"
 
