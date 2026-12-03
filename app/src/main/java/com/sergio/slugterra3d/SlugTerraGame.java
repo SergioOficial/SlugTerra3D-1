@@ -61,8 +61,9 @@ public class SlugTerraGame extends ApplicationAdapter {
     };
 
     private Model torsoModel, headModel, hairModel, armModel, legModel, bootModel, beltModel;
-    private Model[] slugBodyModels, slugHeadModels, slugEyeModels, slugPupilModels, slugTailModels;
-    private Model projectileModel, remoteModel;
+    private Model[] heroTorsoModels, heroArmModels, heroHairModels;
+    private Model[] slugBodyModels, slugHeadModels, slugEyeModels, slugPupilModels, slugTailModels, projectileModels;
+    private Model remoteModel;
     private CharacterRig heroRig;
     private long saveTime = 0;
 
@@ -229,6 +230,13 @@ public class SlugTerraGame extends ApplicationAdapter {
         legModel=makeBox(.31f,.82f,.34f,new Color(.14f,.17f,.22f,1),false);
         bootModel=makeBox(.38f,.22f,.55f,new Color(.10f,.12f,.16f,1),false);
         beltModel=makeBox(.86f,.16f,.52f,new Color(.10f,.10f,.12f,1),false);
+        heroTorsoModels=new Model[5];heroArmModels=new Model[5];heroHairModels=new Model[5];
+        Color[] hairColors={new Color(.25f,.12f,.07f,1),new Color(.12f,.08f,.10f,1),new Color(.18f,.13f,.09f,1),new Color(.54f,.34f,.12f,1),new Color(.10f,.08f,.08f,1)};
+        for(int i=0;i<5;i++) {
+            heroTorsoModels[i]=makeBox(.82f,1.05f,.48f,heroColors[i],false);
+            heroArmModels[i]=makeBox(.25f,.76f,.28f,heroColors[i],false);
+            heroHairModels[i]=makeSphere(.72f,.40f,.68f,hairColors[i],false);
+        }
 
         slugBodyModels=new Model[3];slugHeadModels=new Model[3];slugEyeModels=new Model[3];slugPupilModels=new Model[3];slugTailModels=new Model[3];
         for(int i=0;i<3;i++) {
@@ -238,7 +246,8 @@ public class SlugTerraGame extends ApplicationAdapter {
             slugPupilModels[i]=makeSphere(.08f,.10f,.07f,new Color(.04f,.05f,.08f,1),false);
             slugTailModels[i]=makeSphere(.72f,.24f,.32f,slugColors[i].cpy().mul(.78f),true);
         }
-        projectileModel=makeSphere(.34f,.34f,.72f,Color.WHITE,true);
+        projectileModels=new Model[3];
+        for(int i=0;i<3;i++)projectileModels[i]=makeSphere(.34f,.34f,.72f,slugColors[i],true);
         remoteModel=makeSphere(.75f,1.35f,.55f,new Color(.20f,.85f,1f,1),true);
     }
 
@@ -277,14 +286,13 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
     private void buildHeroRig() {
         heroRig=new CharacterRig();
-        heroRig.torso=instance(torsoModel);heroRig.head=instance(headModel);heroRig.hair=instance(hairModel);
-        heroRig.leftArm=instance(armModel);heroRig.rightArm=instance(armModel);
+        heroRig.torso=instance(heroTorsoModels[selectedHero]);heroRig.head=instance(headModel);heroRig.hair=instance(heroHairModels[selectedHero]);
+        heroRig.leftArm=instance(heroArmModels[selectedHero]);heroRig.rightArm=instance(heroArmModels[selectedHero]);
         heroRig.leftLeg=instance(legModel);heroRig.rightLeg=instance(legModel);
         heroRig.leftBoot=instance(bootModel);heroRig.rightBoot=instance(bootModel);
         heroRig.belt=instance(beltModel);
     }
     private void renderHero(float time) {
-        Color outfit=heroColors[selectedHero];
         float bob=Math.abs(MathUtils.sin(time*9f))*.07f;
         float legSwing=moving?MathUtils.sin(time*9f)*24f:0;
         float armSwing=moving?MathUtils.sin(time*9f+MathUtils.PI)*18f:0;
@@ -301,10 +309,10 @@ public class SlugTerraGame extends ApplicationAdapter {
         setPart(heroRig.leftBoot,frontX-.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,legSwing);
         setPart(heroRig.rightBoot,frontX+.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,-legSwing);
         setPart(heroRig.belt,frontX,bodyY-.36f,frontZ,.86f,.16f,.52f,yawDeg,0);
-        models.render(heroRig.torso,new Environment(){ {set(new ColorAttribute(ColorAttribute.Diffuse,outfit));} });
+        models.render(heroRig.torso,environment);
         models.render(heroRig.head,environment);models.render(heroRig.hair,environment);
-        models.render(heroRig.leftArm,new Environment(){ {set(new ColorAttribute(ColorAttribute.Diffuse,outfit));} });
-        models.render(heroRig.rightArm,new Environment(){ {set(new ColorAttribute(ColorAttribute.Diffuse,outfit));} });
+        models.render(heroRig.leftArm,environment);
+        models.render(heroRig.rightArm,environment);
         models.render(heroRig.leftLeg,environment);models.render(heroRig.rightLeg,environment);
         models.render(heroRig.leftBoot,environment);models.render(heroRig.rightBoot,environment);models.render(heroRig.belt,environment);
     }
@@ -367,7 +375,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         float rad=yaw*MathUtils.degreesToRadians;
         Vector3 dir=new Vector3(-MathUtils.sin(rad),.03f,-MathUtils.cos(rad)).nor();
         Vector3 start=new Vector3(px,1.15f,pz).add(dir.cpy().scl(1.0f));
-        Projectile p=new Projectile(start.x,start.y,start.z,dir.scl(19f),kind,projectileModel);
+        Projectile p=new Projectile(start.x,start.y,start.z,dir.scl(19f),kind,projectileModels[kind]);
         projectiles.add(p);
         fireCooldown=selectedWeapon==1?.22f:(selectedWeapon==2?.62f:.42f);
         save();
@@ -435,8 +443,8 @@ public class SlugTerraGame extends ApplicationAdapter {
             renderHero(walkTime);
             for(Slug s:slugs)renderSlug(s,dt);
             for(Projectile p:projectiles) {
-                float pulse=1f+MathUtils.sin(p.phase)*.18f;
-                p.model.transform.idt().translate(p.p).rotate(Vector3.Y,yaw).scale(pulse,pulse,pulse*1.35f);
+                float pulse=MathUtils.clamp(p.life*7f,.12f,1f)*(1f+MathUtils.sin(p.phase)*.14f);
+                p.model.transform.idt().translate(p.p).rotate(Vector3.Y,yaw).scale(pulse,pulse,pulse*1.45f);
                 models.render(p.model,environment);
             }
             if(lanRunning) {
@@ -511,10 +519,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         batch.end();
 
         shapes.begin(ShapeRenderer.ShapeType.Filled);
-        if(menu) {
-            shapes.setColor(.08f,.25f,.27f,.72f);shapes.rect(w*.28f,h*.035f,w*.44f,h*.80f);
-            shapes.setColor(.10f,.40f,.39f,.22f);shapes.rect(w*.30f,h*.05f,w*.40f,h*.76f);
-        } else {
+        if(!menu) {
             shapes.setColor(.10f,.65f,.63f,.20f);shapes.circle(w*.15f,h*.20f,57);
             shapes.setColor(.15f,.90f,.83f,.30f);shapes.circle(w*.15f,h*.20f,22);
             shapes.setColor(.15f,.15f,.19f,.55f);shapes.circle(w*.87f,h*.19f,39);
