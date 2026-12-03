@@ -16,6 +16,7 @@ var shoot_cooldown := 0.0
 var hand_action := 0.0
 var hand_sway := Vector2.ZERO
 var was_on_floor := true
+var lan_sync_timer := 0.0
 
 func _ready() -> void:
 	var capsule := CapsuleShape3D.new()
@@ -174,4 +175,10 @@ func _physics_process(delta: float) -> void:
 	if direction.length() > 0.05 and is_on_floor():
 		bob += delta * (14.0 if speed == RUN_SPEED else 10.0)
 	_animate_hands(delta, direction.length() > 0.05, is_on_floor())
+
+	lan_sync_timer -= delta
+	if lan_sync_timer <= 0.0:
+		lan_sync_timer = 0.08
+		LanManager.publish_player_state(global_position, camera_pivot.rotation.y, camera_pitch)
+
 	was_on_floor = is_on_floor()
