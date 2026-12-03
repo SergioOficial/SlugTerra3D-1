@@ -72,7 +72,7 @@ jobs:
             -o /tmp/godot-templates.tpz
           mkdir -p /tmp/godot-templates
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
-          TEMPLATE_DIR="$(find /tmp/godot-templates -type f -name android_debug.apk -printf '%h\\n' | head -n 1)"
+          TEMPLATE_DIR="$(find /tmp/godot-templates -type f -name android_debug.apk -printf '%h\n' | head -n 1)"
           if [ -z "$TEMPLATE_DIR" ]; then
             echo "No se encontraron las plantillas Android dentro del paquete oficial."
             find /tmp/godot-templates -maxdepth 4 -type f | head -n 80
