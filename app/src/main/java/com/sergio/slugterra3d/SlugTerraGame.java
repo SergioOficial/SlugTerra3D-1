@@ -104,7 +104,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         for(int i=0;i<9;i++){int k=i%3;float x=MathUtils.random(-35,35),z=MathUtils.random(-35,35);slugs.add(new Slug(x,z,k,slugModels[k]));}
     }
     private void load(){Preferences p=Gdx.app.getPreferences("slugterra");fire=p.getInteger("fire",2);water=p.getInteger("water",1);energy=p.getInteger("energy",0);captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);shirtIndex=p.getInteger("shirt",0);}
-    private void save(){var p=Gdx.app.getPreferences("slugterra");p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);p.putInteger("captured",captured);p.putInteger("quest",quest);p.putInteger("shirt",shirtIndex);p.flush();}
+    private void save(){Preferences p=Gdx.app.getPreferences("slugterra");p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);p.putInteger("captured",captured);p.putInteger("quest",quest);p.putInteger("shirt",shirtIndex);p.flush();}
     private void newGame(){fire=2;water=1;energy=0;captured=0;quest=0;health=100;save();}
     private void jump(){pitch=MathUtils.clamp(pitch+2,-65,55);}
     private void captureOrFire(){
