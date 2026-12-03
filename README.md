@@ -4,7 +4,7 @@
 
 ### Explora un mundo oculto. Captura babosas. Vive tu aventura.
 
-**Una aventura 3D para Android, lista para instalar y jugar.**
+**Una aventura 3D para Android, lista para instalar y jugar.\n\n**Motor:** LibGDX · **App:** Android nativa · **Godot:** ya no se utiliza para compilar.**
 
 [![DESCARGAR APK](https://img.shields.io/badge/ANDROID-DESCARGAR%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
 
