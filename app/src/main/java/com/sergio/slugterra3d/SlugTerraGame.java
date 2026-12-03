@@ -429,9 +429,9 @@ public class SlugTerraGame extends ApplicationAdapter {
             p.life+=dt;p.phase+=dt*14f;p.p.mulAdd(p.velocity,dt);
             // Impacto de babosa: el proyectil la envuelve y la convierte en munición capturada.
             if(p.life>.28f) {
-                for(Slug target:slugs) if(target.alive && Vector3.dst(p.p.x,p.p.y,p.p.z,target.p.x,target.p.y,target.p.z)<1.05f) {
-                    target.alive=false;captured++;
-                    if(target.kind==0)fire+=2;else if(target.kind==1)water+=2;else energy+=2;
+                for(Slug slugTarget:slugs) if(slugTarget.alive && Vector3.dst(p.p.x,p.p.y,p.p.z,slugTarget.p.x,slugTarget.p.y,slugTarget.p.z)<1.05f) {
+                    slugTarget.alive=false;captured++;
+                    if(slugTarget.kind==0)fire+=2;else if(slugTarget.kind==1)water+=2;else energy+=2;
                     quest=Math.min(5,quest+1);save();p.life=3f;break;
                 }
             }
