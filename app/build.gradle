@@ -7,8 +7,8 @@ android {
         applicationId 'com.sergio.slugterra3d'
         minSdk 23
         targetSdk 35
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
     sourceSets.main.jniLibs.srcDirs = ["$buildDir/jniLibs"]
 }
@@ -22,20 +22,46 @@ dependencies {
     natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-arm64-v8a'
 }
 
+def androidAbis = ['armeabi-v7a', 'arm64-v8a']
+
 tasks.register('copyAndroidNatives') {
+    inputs.files(configurations.natives)
+    outputs.dir("$buildDir/jniLibs")
+
     doLast {
         delete "$buildDir/jniLibs"
-        configurations.natives.each { archive ->
-            ['armeabi-v7a', 'arm64-v8a'].each { abi ->
-                copy {
-                    from zipTree(archive)
-                    include "**/${abi}/*.so"
-                    into "$buildDir/jniLibs/${abi}"
-                    eachFile { details -> details.path = details.name }
-                    includeEmptyDirs = false
+        configurations.natives.files.each { archive ->
+            copy {
+                from zipTree(archive)
+                include '**/*.so'
+                into "$buildDir/jniLibs"
+                eachFile { details ->
+                    def abi = androidAbis.find { details.path.contains(it) }
+                    if (abi == null) {
+                        details.exclude()
+                    } else {
+                        details.path = "$abi/${details.name}"
+                    }
                 }
+                includeEmptyDirs = false
             }
+        }
+
+        androidAbis.each { abi ->
+            def nativeFiles = fileTree("$buildDir/jniLibs/$abi").matching {
+                include '*.so'
+            }.files
+            if (nativeFiles.isEmpty()) {
+                throw new GradleException("No se copiaron bibliotecas nativas para ${abi}. Revisa los artefactos natives de LibGDX.")
+            }
+            if (!nativeFiles.any { it.name == 'libgdx.so' }) {
+                throw new GradleException("Falta libgdx.so para ${abi}. La APK no podrá iniciar LibGDX.")
+            }
+            println "Bibliotecas nativas ${abi}: " + nativeFiles.collect { it.name }.sort().join(', ')
         }
     }
 }
-tasks.named('preBuild').configure { dependsOn 'copyAndroidNatives' }
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('copyAndroidNatives')
+}
