@@ -24,6 +24,9 @@ import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.Inet4Address;
+import java.util.Enumeration;
 
 public class SlugTerraGame extends ApplicationAdapter {
     private ModelBatch models;
@@ -68,7 +71,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean touchDown(int x,int y,int pointer,int button) {
                 float sy=Gdx.graphics.getHeight()-y, w=Gdx.graphics.getWidth(), h=Gdx.graphics.getHeight();
-                if(menu) { if(credits) { if(sy<h*.25f) credits=false; return true; } if(lanMenu) { if(sy>h*.48f) startLanHost(); else if(sy>h*.27f) joinLan(); else { lanMenu=false; } return true; } if(customizing) { if(sy>h*.30f && sy<h*.60f) { shirtIndex=(shirtIndex+1)%6; save(); } else { customizing=false; } } else if(sy>h*.27f && sy<h*.48f) { menu=false; } else if(sy<h*.27f && sy>h*.12f) { newGame(); menu=false; } else if(sy>h*.48f && sy<h*.62f) { customizing=true; } else if(sy>=h*.05f && sy<h*.12f) { lanMenu=true; } else if(sy<h*.05f) { credits=true; } return true; }
+                if(menu) { if(credits) { if(sy<h*.25f) credits=false; return true; } if(lanMenu) { if(sy>h*.48f) startLanHost(); else if(sy>h*.27f) joinLan(); else { lanMenu=false; } return true; } if(customizing) { if(sy>h*.30f && sy<h*.60f) { shirtIndex=(shirtIndex+1)%6; save(); } else { customizing=false; } } else if(sy>h*.27f && sy<h*.48f) { menu=false; } else if(sy<h*.27f && sy>h*.12f) { newGame(); menu=false; } else if(sy>h*.48f && sy<h*.62f) { customizing=true; } else if(sy>=h*.05f && sy<h*.12f) { lanMenu=true; } else if(sy>=h*.05f && sy<h*.12f) { credits=true; } return true; }
                 if(inventory) { if(sy>h*.78f) inventory=false; else if(sy>h*.55f) { fire=Math.max(0,fire-1); water++; save(); } return true; }
                 if(x<w*.34f && sy<h*.52f) { moving=true; moveX=x; moveY=sy; }
                 else if(x>w*.70f && sy<h*.52f) { looking=true; lookX=x; lookY=sy; }
@@ -156,14 +159,11 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(menu){
             font.getData().setScale(3.0f);font.setColor(.49f,.96f,.83f,1);font.draw(batch,"SLUGTERRA 3D",w*.34f,h*.78f);
             font.getData().setScale(1.35f);font.setColor(Color.WHITE);font.draw(batch,"LA AVENTURA BAJO TIERRA",w*.37f,h*.68f);
-            font.draw(batch,"PERSONALIZAR EXPLORADOR",w*.35f,h*.53f);
-            font.draw(batch,"CONTINUAR AVENTURA",w*.38f,h*.42f);
-            font.draw(batch,"NUEVA PARTIDA",w*.41f,h*.25f);
             font.getData().setScale(1.05f);
             if(lanMenu){font.draw(batch,"MULTIJUGADOR POR RED LOCAL",w*.34f,h*.78f);font.draw(batch,"CREAR PARTIDA LAN",w*.39f,h*.58f);font.draw(batch,"UNIRSE A UNA PARTIDA LAN",w*.34f,h*.40f);font.draw(batch,"VOLVER",w*.46f,h*.18f);font.draw(batch,lanStatus,w*.40f,h*.10f);}
             else if(credits){font.draw(batch,"CRÉDITOS",w*.44f,h*.78f);font.draw(batch,"Desarrollo: SergioOficial",w*.37f,h*.60f);font.draw(batch,"Motor: LibGDX · Android · Java",w*.34f,h*.48f);font.draw(batch,"Proyecto y diseño del juego: SergioOficial",w*.30f,h*.36f);font.draw(batch,"VOLVER",w*.46f,h*.15f);}
             else if(customizing){font.draw(batch,"PERSONALIZAR EXPLORADOR",w*.35f,h*.53f);}
-            else {font.draw(batch,"PERSONALIZAR EXPLORADOR",w*.35f,h*.53f);font.draw(batch,"MULTIJUGADOR LAN",w*.40f,h*.16f);font.draw(batch,"CRÉDITOS",w*.45f,h*.07f);}
+            else {font.draw(batch,"PERSONALIZAR EXPLORADOR",w*.35f,h*.53f);font.draw(batch,"CONTINUAR AVENTURA",w*.38f,h*.42f);font.draw(batch,"NUEVA PARTIDA",w*.41f,h*.25f);font.draw(batch,"MULTIJUGADOR LAN",w*.40f,h*.16f);font.draw(batch,"CRÉDITOS",w*.45f,h*.07f);}
         }else{
             font.getData().setScale(1.25f);font.setColor(.72f,1,.91f,1);
             String[] missions={"Captura tu primera babosa","Reúne cristales luminosos","Llega al río subterráneo","Captura 3 babosas","Explora libremente"};
@@ -185,7 +185,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     @Override public void resize(int width,int height){camera.viewportWidth=width;camera.viewportHeight=height;camera.update();}
     private void startLanHost(){
         stopLan(); lanStatus="Creando sala...";
-        lanThread=new Thread(()->{try{lanServer=new ServerSocket();lanServer.setReuseAddress(true);lanServer.bind(new InetSocketAddress(47777));lanStatus="Sala abierta · puerto 47777 · esperando jugador";lanRunning=true;Socket peer=lanServer.accept();lanSocket=peer;lanStatus="Jugador conectado";lanExchange(peer,true);}catch(Exception e){lanStatus="Error LAN: "+e.getMessage();lanRunning=false;}},"SlugTerra-LAN-Host");lanThread.setDaemon(true);lanThread.start();
+        lanThread=new Thread(()->{try{lanServer=new ServerSocket();lanServer.setReuseAddress(true);lanServer.bind(new InetSocketAddress(47777));lanStatus="Sala: "+getLanIp()+":47777 · esperando jugador";lanRunning=true;Socket peer=lanServer.accept();lanSocket=peer;lanStatus="Jugador conectado";lanExchange(peer,true);}catch(Exception e){lanStatus="Error LAN: "+e.getMessage();lanRunning=false;}},"SlugTerra-LAN-Host");lanThread.setDaemon(true);lanThread.start();
     }
     private void joinLan(){
         Gdx.input.getTextInput(new com.badlogic.gdx.Input.TextInputListener(){public void input(String ip){stopLan();lanStatus="Conectando...";lanThread=new Thread(()->{try{Socket peer=new Socket();peer.connect(new InetSocketAddress(ip.trim(),47777),5000);lanSocket=peer;lanRunning=true;lanStatus="Conectado a "+ip.trim();lanExchange(peer,false);}catch(Exception e){lanRunning=false;lanStatus="No se pudo conectar: "+e.getMessage();}},"SlugTerra-LAN-Client");lanThread.setDaemon(true);lanThread.start();}public void canceled(){}},"IP del anfitrión","192.168.1.100","IP del teléfono que creó la partida");
@@ -199,6 +199,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             }
         }catch(Exception e){lanStatus="Conexión LAN cerrada";}finally{lanRunning=false;try{peer.close();}catch(Exception ignored){}}
     }
+    private String getLanIp(){try{Enumeration<NetworkInterface> nets=NetworkInterface.getNetworkInterfaces();while(nets.hasMoreElements()){NetworkInterface n=nets.nextElement();if(!n.isUp()||n.isLoopback())continue;Enumeration<java.net.InetAddress> addrs=n.getInetAddresses();while(addrs.hasMoreElements()){java.net.InetAddress a=addrs.nextElement();if(a instanceof Inet4Address&&!a.isLoopbackAddress())return a.getHostAddress();}}}catch(Exception ignored){}return "IP no disponible";}
     private void parseRemote(String line){try{String[] v=line.split(",");if(v.length>=2){remoteX=MathUtils.clamp(Float.parseFloat(v[0]),-47,47);remoteZ=MathUtils.clamp(Float.parseFloat(v[1]),-47,47);}}catch(Exception ignored){}}
     private void stopLan(){lanRunning=false;try{if(lanSocket!=null)lanSocket.close();}catch(Exception ignored){}try{if(lanServer!=null)lanServer.close();}catch(Exception ignored){}if(lanThread!=null)lanThread.interrupt();lanSocket=null;lanServer=null;}
     @Override public void dispose(){stopLan();models.dispose();batch.dispose();shapes.dispose();font.dispose();for(Model m:owned)m.dispose();}
