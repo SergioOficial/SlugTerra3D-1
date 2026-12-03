@@ -1,19 +1,18 @@
 package com.sergio.slugterra3d;
 
 import com.badlogic.gdx.ApplicationAdapter;
-import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
-import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -36,171 +35,573 @@ public class SlugTerraGame extends ApplicationAdapter {
     private final Array<Model> owned = new Array<>();
     private final Array<ModelInstance> world = new Array<>();
     private final Array<Slug> slugs = new Array<>();
-    private Model[] slugModels;
+    private final Array<Projectile> projectiles = new Array<>();
     private SpriteBatch batch;
     private ShapeRenderer shapes;
     private BitmapFont font;
-    private float yaw = 0, pitch = -7, health = 100;
+
+    private float yaw = 0, pitch = 0, health = 100;
     private float px = 0, pz = 7, speed = 5.2f;
-    private float moveX, moveY, lookX, lookY;
-    private boolean moving, looking, inventory, menu = true, customizing = false, lanMenu = false, credits = false;
+    private float moveX, moveY, lookX, lookY, walkTime = 0, jumpTime = 0, fireCooldown = 0;
+    private boolean moving, looking, menu = true, inventory = false, running = false;
+    private int screen = 0; // 0 menu, 1 heroes, 2 armory, 3 collection, 4 credits, 5 LAN
+    private int selectedHero = 0, selectedWeapon = 0, selectedSlug = 0;
+    private int fire = 8, water = 5, energy = 3, captured = 0, quest = 0;
+    private final String[] heroNames = {"ELI SHANE", "TRIXIE STING", "KORD ZANE", "PRONTO", "JUNJIE"};
+    private final String[] weaponNames = {"LANZADOR SLUG", "LANZADOR RÁPIDO", "LANZADOR PESADO"};
+    private final String[] slugNames = {"BURPY · FUEGO", "FROSTCRAWLER · HIELO", "JOULES · ENERGÍA"};
+    private final Color[] heroColors = {
+        new Color(0.88f,0.30f,0.13f,1), new Color(0.72f,0.25f,0.65f,1),
+        new Color(0.20f,0.53f,0.34f,1), new Color(0.86f,0.66f,0.19f,1),
+        new Color(0.72f,0.20f,0.22f,1)
+    };
+    private final Color[] slugColors = {
+        new Color(1f,0.25f,0.10f,1), new Color(0.16f,0.72f,1f,1),
+        new Color(0.70f,0.30f,1f,1)
+    };
+
+    private Model torsoModel, headModel, hairModel, armModel, legModel, bootModel, beltModel;
+    private Model[] slugBodyModels, slugHeadModels, slugEyeModels, slugPupilModels, slugTailModels;
+    private Model projectileModel, remoteModel;
+    private CharacterRig heroRig;
+    private long saveTime = 0;
+
     private volatile boolean lanRunning = false;
     private volatile String lanStatus = "Desconectado";
     private volatile float remoteX = 0, remoteZ = 0;
     private Thread lanThread;
     private ServerSocket lanServer;
     private Socket lanSocket;
-    private Model remoteModel;
-    private int fire = 2, water = 1, energy = 0, captured = 0, quest = 0;
-    private String shirt = "AZUL";
-    private int shirtIndex = 0;
-    private long saveTime = 0;
-    private static class Slug { Vector3 p; int kind; boolean alive=true; Model model; Slug(float x,float z,int k,Model m){p=new Vector3(x,.45f,z);kind=k;model=m;} }
+
+    private static class CharacterRig {
+        ModelInstance torso, head, hair, leftArm, rightArm, leftLeg, rightLeg, leftBoot, rightBoot, belt;
+    }
+    private static class Slug {
+        Vector3 p;
+        int kind;
+        boolean alive = true;
+        float phase;
+        ModelInstance body, head, eyeL, eyeR, pupilL, pupilR, tail;
+        Slug(float x,float z,int k) { p=new Vector3(x,.35f,z);kind=k;phase=MathUtils.random(0,6.28f); }
+    }
+    private static class Projectile {
+        Vector3 p, velocity;
+        float life = 0, phase = 0;
+        ModelInstance model;
+        int kind;
+        Projectile(float x,float y,float z,Vector3 v,int k,Model m) {
+            p=new Vector3(x,y,z);velocity=v.cpy();kind=k;model=new ModelInstance(m);
+        }
+    }
 
     @Override public void create() {
         Gdx.graphics.setVSync(true);
-        models = new ModelBatch(); builder = new ModelBuilder();
-        batch = new SpriteBatch(); shapes = new ShapeRenderer(); font = new BitmapFont();
+        models = new ModelBatch();
+        builder = new ModelBuilder();
+        batch = new SpriteBatch();
+        shapes = new ShapeRenderer();
+        font = new BitmapFont();
         font.getData().setScale(1.15f);
+
         environment = new Environment();
-        environment.set(new ColorAttribute(ColorAttribute.AmbientLight, .55f,.62f,.60f,1));
-        environment.add(new DirectionalLight().set(.65f,.72f,.68f,-.5f,-1,-.3f));
-        camera = new PerspectiveCamera(72, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        camera.near=.1f; camera.far=140;
-        buildWorld(); remoteModel=makeSphere(.62f,new Color(.2f,.85f,1f,1),true); load();
+        environment.set(new ColorAttribute(ColorAttribute.AmbientLight,.67f,.70f,.73f,1));
+        environment.add(new DirectionalLight().set(.9f,.86f,.78f,-.45f,-.8f,-.35f));
+
+        camera = new PerspectiveCamera(68,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        camera.near=.1f;
+        camera.far=180;
+
+        buildAssets();
+        buildWorld();
+        load();
+        buildHeroRig();
+
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean touchDown(int x,int y,int pointer,int button) {
-                float sy=Gdx.graphics.getHeight()-y, w=Gdx.graphics.getWidth(), h=Gdx.graphics.getHeight();
-                if(menu) { if(credits) { if(sy<h*.25f) credits=false; return true; } if(lanMenu) { if(sy>h*.48f) startLanHost(); else if(sy>h*.27f) joinLan(); else { lanMenu=false; } return true; } if(customizing) { if(sy>h*.30f && sy<h*.60f) { shirtIndex=(shirtIndex+1)%6; save(); } else { customizing=false; } } else if(sy>h*.32f && sy<h*.48f) { menu=false; } else if(sy>=h*.20f && sy<=h*.32f) { newGame(); menu=false; } else if(sy>h*.48f && sy<h*.62f) { customizing=true; } else if(sy>=h*.10f && sy<h*.20f) { lanMenu=true; } else if(sy<h*.10f) { credits=true; } return true; }
-                if(inventory) { if(sy>h*.78f) inventory=false; else if(sy>h*.55f) { fire=Math.max(0,fire-1); water++; save(); } return true; }
-                if(x<w*.34f && sy<h*.52f) { moving=true; moveX=x; moveY=sy; }
-                else if(x>w*.70f && sy<h*.52f) { looking=true; lookX=x; lookY=sy; }
-                else if(x>w*.78f && sy>h*.52f) {
-                    if(sy>h*.80f) inventory=true;
-                    else if(sy>h*.66f) jump();
-                    else if(sy>h*.52f) captureOrFire();
+                float sy=Gdx.graphics.getHeight()-y;
+                float w=Gdx.graphics.getWidth(), h=Gdx.graphics.getHeight();
+                float nx=x/w, ny=sy/h;
+
+                if(menu) {
+                    if(screen==0) {
+                        if(ny>.49f) { menu=false; inventory=false; }
+                        else if(ny>.39f) screen=1;
+                        else if(ny>.29f) screen=2;
+                        else if(ny>.19f) screen=3;
+                        else if(ny>.10f) screen=5;
+                        else screen=4;
+                    } else if(screen==1) {
+                        if(ny<.17f) { buildHeroRig(); save(); screen=0; }
+                        else if(ny>.30f) {
+                            int choice=MathUtils.clamp((int)(nx*5f),0,4);
+                            selectedHero=choice;
+                            buildHeroRig();
+                            save();
+                        } else screen=0;
+                    } else if(screen==2) {
+                        if(ny<.17f) screen=0;
+                        else if(ny>.55f) selectedWeapon=0;
+                        else if(ny>.37f) selectedWeapon=1;
+                        else selectedWeapon=2;
+                        save();
+                    } else if(screen==3) {
+                        if(ny<.17f) screen=0;
+                        else if(nx<.48f) selectedSlug=0;
+                        else if(nx<.72f) selectedSlug=1;
+                        else selectedSlug=2;
+                        save();
+                    } else if(screen==4) {
+                        if(ny<.25f) screen=0;
+                    } else if(screen==5) {
+                        if(ny>.50f) startLanHost();
+                        else if(ny>.27f) joinLan();
+                        else screen=0;
+                    }
+                    return true;
                 }
+
+                if(inventory) { if(ny<.30f || nx>.82f) inventory=false; return true; }
+                if(nx<.28f && ny<.48f) { moving=true;moveX=x;moveY=sy;return true; }
+                if(nx>.72f && ny<.32f) { shootSlug();return true; }
+                if(nx>.72f && ny<.50f) { captureSlug();return true; }
+                if(nx>.72f && ny<.68f) { jumpTime=.55f;return true; }
+                if(nx<.18f && ny>.78f) { inventory=true;return true; }
+                if(nx>.38f && nx<.70f && ny<.55f) { looking=true;lookX=x;lookY=sy;return true; }
                 return true;
             }
             @Override public boolean touchDragged(int x,int y,int pointer) {
                 float sy=Gdx.graphics.getHeight()-y;
-                if(moving){moveX=x;moveY=sy;}
-                if(looking){yaw+=(x-lookX)*.22f; pitch=MathUtils.clamp(pitch+(sy-lookY)*.18f,-65,55);lookX=x;lookY=sy;}
+                if(moving) { moveX=x;moveY=sy; }
+                if(looking) {
+                    yaw+=(x-lookX)*.20f;
+                    pitch=MathUtils.clamp(pitch+(sy-lookY)*.12f,-18,24);
+                    lookX=x;lookY=sy;
+                }
                 return true;
             }
-            @Override public boolean touchUp(int x,int y,int pointer,int button){moving=false;looking=false;return true;}
-            @Override public boolean keyDown(int key){if(key==Input.Keys.ESCAPE||key==Input.Keys.BACK){menu=true;return true;}return false;}
+            @Override public boolean touchUp(int x,int y,int pointer,int button) {
+                moving=false;looking=false;return true;
+            }
+            @Override public boolean keyDown(int key) {
+                if(key==Input.Keys.ESCAPE || key==Input.Keys.BACK) {
+                    if(menu) { if(screen!=0)screen=0;else menu=false; }
+                    else menu=true;
+                    return true;
+                }
+                if(key==Input.Keys.SPACE) { jumpTime=.55f;return true; }
+                if(key==Input.Keys.E) { captureSlug();return true; }
+                if(key==Input.Keys.F) { shootSlug();return true; }
+                if(key==Input.Keys.I) { inventory=!inventory;return true; }
+                if(key==Input.Keys.SHIFT_LEFT) { running=true;return true; }
+                return false;
+            }
+            @Override public boolean keyUp(int key) {
+                if(key==Input.Keys.SHIFT_LEFT) running=false;
+                return false;
+            }
         });
     }
 
-    private Model makeBox(float w,float h,float d, Color c, boolean lit) {
+    private Model makeBox(float w,float h,float d,Color c,boolean glow) {
         Material m=new Material(ColorAttribute.createDiffuse(c));
-        if(lit)m.set(ColorAttribute.createEmissive(c.cpy().mul(.45f)));
+        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.35f)));
         Model model=builder.createBox(w,h,d,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
-        owned.add(model); return model;
+        owned.add(model);return model;
     }
-    private Model makeSphere(float r, Color c, boolean glow) {
+    private Model makeSphere(float w,float h,float d,Color c,boolean glow) {
         Material m=new Material(ColorAttribute.createDiffuse(c));
-        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.8f)));
-        Model model=builder.createSphere(r*2,r*2,r*2,20,16,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
-        owned.add(model); return model;
+        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.72f)));
+        Model model=builder.createSphere(w,h,d,20,16,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+        owned.add(model);return model;
     }
-    private void add(Model m,float x,float y,float z){ModelInstance i=new ModelInstance(m);i.transform.setToTranslation(x,y,z);world.add(i);}
+    private Model makeCylinder(float w,float h,float d,Color c) {
+        Model model=builder.createCylinder(w,h,d,16,new Material(ColorAttribute.createDiffuse(c)),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+        owned.add(model);return model;
+    }
+    private void addWorld(Model m,float x,float y,float z) {
+        ModelInstance i=new ModelInstance(m);i.transform.setToTranslation(x,y,z);world.add(i);
+    }
+    private void buildAssets() {
+        torsoModel=makeBox(.82f,1.05f,.48f,Color.WHITE,false);
+        headModel=makeSphere(.66f,.72f,.62f,new Color(.88f,.66f,.49f,1),false);
+        hairModel=makeSphere(.72f,.40f,.68f,new Color(.20f,.10f,.06f,1),false);
+        armModel=makeBox(.25f,.76f,.28f,Color.WHITE,false);
+        legModel=makeBox(.31f,.82f,.34f,new Color(.14f,.17f,.22f,1),false);
+        bootModel=makeBox(.38f,.22f,.55f,new Color(.10f,.12f,.16f,1),false);
+        beltModel=makeBox(.86f,.16f,.52f,new Color(.10f,.10f,.12f,1),false);
+
+        slugBodyModels=new Model[3];slugHeadModels=new Model[3];slugEyeModels=new Model[3];slugPupilModels=new Model[3];slugTailModels=new Model[3];
+        for(int i=0;i<3;i++) {
+            slugBodyModels[i]=makeSphere(1.05f,.66f,.72f,slugColors[i],true);
+            slugHeadModels[i]=makeSphere(.68f,.60f,.66f,slugColors[i].cpy().lerp(Color.WHITE,.12f),true);
+            slugEyeModels[i]=makeSphere(.18f,.20f,.14f,Color.WHITE,false);
+            slugPupilModels[i]=makeSphere(.08f,.10f,.07f,new Color(.04f,.05f,.08f,1),false);
+            slugTailModels[i]=makeSphere(.72f,.24f,.32f,slugColors[i].cpy().mul(.78f),true);
+        }
+        projectileModel=makeSphere(.34f,.34f,.72f,Color.WHITE,true);
+        remoteModel=makeSphere(.75f,1.35f,.55f,new Color(.20f,.85f,1f,1),true);
+    }
+
     private void buildWorld() {
-        add(makeBox(100,1,100,new Color(.16f,.27f,.21f,1),false),0,-.55f,0);
-        add(makeBox(100,1,100,new Color(.08f,.12f,.13f,1),false),0,22,0);
-        Model trunk=makeBox(.65f,6,.65f,new Color(.30f,.20f,.12f,1),false);
-        Model[] crowns={makeSphere(2,new Color(.10f,.36f,.24f,1),false),makeSphere(2.3f,new Color(.15f,.43f,.30f,1),false)};
-        Model[] lights={makeSphere(.35f,Color.CYAN,true),makeSphere(.3f,new Color(.72f,.35f,1,1),true),makeSphere(.32f,new Color(1,.35f,.55f,1),true)};
-        for(int i=0;i<55;i++){float x=MathUtils.random(-43,43),z=MathUtils.random(-43,43);if(x*x+z*z<90)continue;add(trunk,x,2.5f,z);add(crowns[i%2],x,6.1f,z);}
-        for(int i=0;i<85;i++){float x=MathUtils.random(-45,45),z=MathUtils.random(-45,45);add(lights[i%3],x,.35f,z);}
-        add(makeBox(7,.12f,65,new Color(.02f,.25f,.38f,1),true),28,-.25f,-8);
-        Model[] slugModels={makeSphere(.48f,new Color(1,.30f,.17f,1),true),makeSphere(.48f,new Color(.15f,.78f,.95f,1),true),makeSphere(.48f,new Color(.66f,.35f,1,1),true)};
-        this.slugModels=slugModels;
-        for(int i=0;i<9;i++){int k=i%3;float x=MathUtils.random(-35,35),z=MathUtils.random(-35,35);slugs.add(new Slug(x,z,k,slugModels[k]));}
+        addWorld(makeBox(120,1,120,new Color(.13f,.24f,.19f,1),false),0,-.55f,0);
+        addWorld(makeBox(120,1,120,new Color(.035f,.075f,.11f,1),false),0,35,0);
+        Model trunk=makeCylinder(.58f,5.2f,.58f,new Color(.29f,.17f,.10f,1));
+        Model[] crowns={
+            makeSphere(3.2f,3.6f,3.1f,new Color(.08f,.31f,.22f,1),false),
+            makeSphere(2.8f,3.1f,2.9f,new Color(.12f,.39f,.26f,1),false),
+            makeSphere(2.4f,2.7f,2.5f,new Color(.15f,.34f,.25f,1),false)
+        };
+        for(int i=0;i<68;i++) {
+            float x=MathUtils.random(-52,52),z=MathUtils.random(-52,52);
+            if(x*x+z*z<125)continue;
+            addWorld(trunk,x,2.2f,z);
+            addWorld(crowns[i%3],x,5.6f,z);
+        }
+        Model crystal=makeSphere(.45f,1.25f,.45f,new Color(.10f,.75f,.88f,1),true);
+        Model crystal2=makeSphere(.30f,.82f,.30f,new Color(.68f,.28f,1,1),true);
+        for(int i=0;i<70;i++) {
+            float x=MathUtils.random(-48,48),z=MathUtils.random(-48,48);
+            addWorld(i%2==0?crystal:crystal2,x,.40f,z);
+        }
+        addWorld(makeBox(8,.16f,68,new Color(.02f,.22f,.38f,1),true),27,-.22f,-10);
+
+        for(int i=0;i<15;i++) {
+            int kind=i%3;
+            slugs.add(new Slug(MathUtils.random(-38,38),MathUtils.random(-38,38),kind));
+        }
     }
-    private void load(){Preferences p=Gdx.app.getPreferences("slugterra");fire=p.getInteger("fire",2);water=p.getInteger("water",1);energy=p.getInteger("energy",0);captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);shirtIndex=p.getInteger("shirt",0);}
-    private void save(){Preferences p=Gdx.app.getPreferences("slugterra");p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);p.putInteger("captured",captured);p.putInteger("quest",quest);p.putInteger("shirt",shirtIndex);p.flush();}
-    private void newGame(){fire=2;water=1;energy=0;captured=0;quest=0;health=100;save();}
-    private void jump(){pitch=MathUtils.clamp(pitch+2,-65,55);}
-    private void captureOrFire(){
-        if(fire+water+energy<=0)return;
-        Slug nearest=null;float best=3.2f;
-        for(Slug s:slugs)if(s.alive){float d=Vector3.dst(px,0,pz,s.p.x,0,s.p.z);if(d<best){best=d;nearest=s;}}
-        if(nearest!=null){nearest.alive=false;captured++;if(nearest.kind==0)fire++;else if(nearest.kind==1)water++;else energy++;quest=Math.min(4,quest+1);save();}
-        else {if(fire>0)fire--;else if(water>0)water--;else energy--;save();}
+
+    private ModelInstance instance(Model m) { return new ModelInstance(m); }
+    private void setPart(ModelInstance part,float x,float y,float z,float sx,float sy,float sz,float yawDeg,float rollDeg) {
+        part.transform.idt().translate(x,y,z).rotate(Vector3.Y,yawDeg).rotate(Vector3.Z,rollDeg).scale(sx,sy,sz);
     }
-    private void update(float dt){
+    private void buildHeroRig() {
+        heroRig=new CharacterRig();
+        heroRig.torso=instance(torsoModel);heroRig.head=instance(headModel);heroRig.hair=instance(hairModel);
+        heroRig.leftArm=instance(armModel);heroRig.rightArm=instance(armModel);
+        heroRig.leftLeg=instance(legModel);heroRig.rightLeg=instance(legModel);
+        heroRig.leftBoot=instance(bootModel);heroRig.rightBoot=instance(bootModel);
+        heroRig.belt=instance(beltModel);
+    }
+    private void renderHero(float time) {
+        Color outfit=heroColors[selectedHero];
+        float bob=Math.abs(MathUtils.sin(time*9f))*.07f;
+        float legSwing=moving?MathUtils.sin(time*9f)*24f:0;
+        float armSwing=moving?MathUtils.sin(time*9f+MathUtils.PI)*18f:0;
+        float frontX=px, frontZ=pz;
+        float bodyY=.96f+bob+(jumpTime>0?MathUtils.sin((.55f-jumpTime)/.55f*MathUtils.PI)*1.0f:0);
+        float yawDeg=yaw;
+        setPart(heroRig.torso,frontX,bodyY,frontZ,.82f,1.05f,.48f,yawDeg,0);
+        setPart(heroRig.head,frontX,bodyY+1.0f,frontZ,.55f,.61f,.54f,yawDeg,0);
+        setPart(heroRig.hair,frontX,bodyY+1.28f,frontZ-.02f,.59f,.31f,.58f,yawDeg,0);
+        setPart(heroRig.leftArm,frontX-.55f,bodyY+.08f,frontZ,.25f,.76f,.28f,yawDeg,armSwing);
+        setPart(heroRig.rightArm,frontX+.55f,bodyY+.08f,frontZ,.25f,.76f,.28f,yawDeg,-armSwing-18);
+        setPart(heroRig.leftLeg,frontX-.22f,bodyY-.80f,frontZ,.31f,.82f,.34f,yawDeg,legSwing);
+        setPart(heroRig.rightLeg,frontX+.22f,bodyY-.80f,frontZ,.31f,.82f,.34f,yawDeg,-legSwing);
+        setPart(heroRig.leftBoot,frontX-.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,legSwing);
+        setPart(heroRig.rightBoot,frontX+.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,-legSwing);
+        setPart(heroRig.belt,frontX,bodyY-.36f,frontZ,.86f,.16f,.52f,yawDeg,0);
+        models.render(heroRig.torso,new Environment(){ {set(new ColorAttribute(ColorAttribute.Diffuse,outfit));} });
+        models.render(heroRig.head,environment);models.render(heroRig.hair,environment);
+        models.render(heroRig.leftArm,new Environment(){ {set(new ColorAttribute(ColorAttribute.Diffuse,outfit));} });
+        models.render(heroRig.rightArm,new Environment(){ {set(new ColorAttribute(ColorAttribute.Diffuse,outfit));} });
+        models.render(heroRig.leftLeg,environment);models.render(heroRig.rightLeg,environment);
+        models.render(heroRig.leftBoot,environment);models.render(heroRig.rightBoot,environment);models.render(heroRig.belt,environment);
+    }
+
+    private void setSlugPart(ModelInstance part,float x,float y,float z,float sx,float sy,float sz,float yawDeg) {
+        part.transform.idt().translate(x,y,z).rotate(Vector3.Y,yawDeg).scale(sx,sy,sz);
+    }
+    private void createSlugParts(Slug s) {
+        int k=s.kind;
+        s.body=instance(slugBodyModels[k]);s.head=instance(slugHeadModels[k]);
+        s.eyeL=instance(slugEyeModels[k]);s.eyeR=instance(slugEyeModels[k]);
+        s.pupilL=instance(slugPupilModels[k]);s.pupilR=instance(slugPupilModels[k]);
+        s.tail=instance(slugTailModels[k]);
+    }
+    private void renderSlug(Slug s,float dt) {
+        if(!s.alive)return;
+        if(s.body==null)createSlugParts(s);
+        s.phase+=dt*3.8f;
+        float bounce=MathUtils.sin(s.phase)*.10f;
+        float yawDeg=MathUtils.sin(s.phase*.45f)*12f;
+        float y=s.p.y+bounce;
+        setSlugPart(s.body,s.p.x,y,s.p.z,1.0f,.78f,1.12f,yawDeg);
+        setSlugPart(s.head,s.p.x,y+.04f,s.p.z-.55f,.66f,.72f,.72f,yawDeg);
+        setSlugPart(s.eyeL,s.p.x-.22f,y+.27f,s.p.z-.93f,.9f,.9f,.9f,yawDeg);
+        setSlugPart(s.eyeR,s.p.x+.22f,y+.27f,s.p.z-.93f,.9f,.9f,.9f,yawDeg);
+        setSlugPart(s.pupilL,s.p.x-.22f,y+.27f,s.p.z-1.055f,1,1,1,yawDeg);
+        setSlugPart(s.pupilR,s.p.x+.22f,y+.27f,s.p.z-1.055f,1,1,1,yawDeg);
+        setSlugPart(s.tail,s.p.x,y-.10f,s.p.z+.78f,.85f,.8f,1.1f,yawDeg);
+        models.render(s.body,environment);models.render(s.head,environment);
+        models.render(s.eyeL,environment);models.render(s.eyeR,environment);
+        models.render(s.pupilL,environment);models.render(s.pupilR,environment);models.render(s.tail,environment);
+    }
+
+    private void load() {
+        Preferences p=Gdx.app.getPreferences("slugterra-profile");
+        fire=p.getInteger("fire",8);water=p.getInteger("water",5);energy=p.getInteger("energy",3);
+        captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);
+        selectedHero=MathUtils.clamp(p.getInteger("hero",0),0,4);
+        selectedWeapon=MathUtils.clamp(p.getInteger("weapon",0),0,2);
+        selectedSlug=MathUtils.clamp(p.getInteger("slug",0),0,2);
+        px=p.getFloat("playerX",0);pz=p.getFloat("playerZ",7);
+    }
+    private void save() {
+        Preferences p=Gdx.app.getPreferences("slugterra-profile");
+        p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);
+        p.putInteger("captured",captured);p.putInteger("quest",quest);
+        p.putInteger("hero",selectedHero);p.putInteger("weapon",selectedWeapon);p.putInteger("slug",selectedSlug);
+        p.putFloat("playerX",px);p.putFloat("playerZ",pz);p.flush();
+    }
+
+    private int ammoFor(int kind) { return kind==0?fire:(kind==1?water:energy); }
+    private void useAmmo(int kind) { if(kind==0)fire--;else if(kind==1)water--;else energy--; }
+    private void shootSlug() {
+        if(fireCooldown>0)return;
+        int kind=selectedSlug;
+        if(ammoFor(kind)<=0) {
+            if(fire>0)kind=0;else if(water>0)kind=1;else if(energy>0)kind=2;else return;
+        }
+        useAmmo(kind);
+        float rad=yaw*MathUtils.degreesToRadians;
+        Vector3 dir=new Vector3(-MathUtils.sin(rad),.03f,-MathUtils.cos(rad)).nor();
+        Vector3 start=new Vector3(px,1.15f,pz).add(dir.cpy().scl(1.0f));
+        Projectile p=new Projectile(start.x,start.y,start.z,dir.scl(19f),kind,projectileModel);
+        projectiles.add(p);
+        fireCooldown=selectedWeapon==1?.22f:(selectedWeapon==2?.62f:.42f);
+        save();
+    }
+    private void captureSlug() {
+        Slug nearest=null;float best=4.5f;
+        for(Slug s:slugs)if(s.alive) {
+            float d=Vector3.dst(px,0,pz,s.p.x,0,s.p.z);
+            if(d<best){best=d;nearest=s;}
+        }
+        if(nearest!=null) {
+            nearest.alive=false;captured++;
+            if(nearest.kind==0)fire+=2;else if(nearest.kind==1)water+=2;else energy+=2;
+            quest=Math.min(5,quest+1);save();
+        }
+    }
+    private void update(float dt) {
+        fireCooldown=Math.max(0,fireCooldown-dt);
         if(menu)return;
         float forward=0,side=0;
-        if(moving){float dx=moveX-Gdx.graphics.getWidth()*.16f,dy=moveY-Gdx.graphics.getHeight()*.22f;side=MathUtils.clamp(dx/90,-1,1);forward=MathUtils.clamp(dy/90,-1,1);}
-        if(Gdx.input.isKeyPressed(Input.Keys.W))forward=1;if(Gdx.input.isKeyPressed(Input.Keys.S))forward=-1;
-        if(Gdx.input.isKeyPressed(Input.Keys.A))side=-1;if(Gdx.input.isKeyPressed(Input.Keys.D))side=1;
+        if(moving) {
+            float dx=moveX-Gdx.graphics.getWidth()*.15f;
+            float dy=moveY-Gdx.graphics.getHeight()*.20f;
+            side=MathUtils.clamp(dx/80f,-1,1);
+            forward=MathUtils.clamp(dy/80f,-1,1);
+        }
+        if(Gdx.input.isKeyPressed(Input.Keys.W))forward=1;
+        if(Gdx.input.isKeyPressed(Input.Keys.S))forward=-1;
+        if(Gdx.input.isKeyPressed(Input.Keys.A))side=-1;
+        if(Gdx.input.isKeyPressed(Input.Keys.D))side=1;
+        if(Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))running=true;
+        else if(!Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))running=false;
         float rad=yaw*MathUtils.degreesToRadians;
-        px+=(-MathUtils.sin(rad)*forward+MathUtils.cos(rad)*side)*speed*dt;
-        pz+=(-MathUtils.cos(rad)*forward-MathUtils.sin(rad)*side)*speed*dt;
-        px=MathUtils.clamp(px,-47,47);pz=MathUtils.clamp(pz,-47,47);
-        for(Slug s:slugs)if(!s.alive && s.p.y>0){s.p.y=-10;}
-        camera.position.set(px,1.65f,pz);
-        camera.direction.set(-MathUtils.sin(rad)*MathUtils.cos(pitch*MathUtils.degreesToRadians),MathUtils.sin(pitch*MathUtils.degreesToRadians),-MathUtils.cos(rad)*MathUtils.cos(pitch*MathUtils.degreesToRadians)).nor();
+        float velocity=running?8.0f:speed;
+        float dx=(-MathUtils.sin(rad)*forward+MathUtils.cos(rad)*side);
+        float dz=(-MathUtils.cos(rad)*forward-MathUtils.sin(rad)*side);
+        px+=dx*velocity*dt;pz+=dz*velocity*dt;
+        px=MathUtils.clamp(px,-55,55);pz=MathUtils.clamp(pz,-55,55);
+        if(Math.abs(forward)+Math.abs(side)>.05f)walkTime+=dt*(running?1.45f:1f);
+        if(jumpTime>0)jumpTime=Math.max(0,jumpTime-dt);
+
+        Vector3 lookDir=new Vector3(-MathUtils.sin(rad),0,-MathUtils.cos(rad)).nor();
+        Vector3 target=new Vector3(px,1.15f+(jumpTime>0?.5f:0),pz);
+        Vector3 desired=target.cpy().sub(lookDir.cpy().scl(5.6f)).add(0,2.8f,0);
+        camera.position.lerp(desired,Math.min(1,dt*6f));
+        camera.direction.set(target.cpy().sub(camera.position).nor());
         camera.up.set(Vector3.Y);camera.update();
+
+        for(Projectile p:projectiles) {
+            p.life+=dt;p.phase+=dt*14f;p.p.mulAdd(p.velocity,dt);
+        }
+        for(int i=projectiles.size-1;i>=0;i--) {
+            Projectile p=projectiles.get(i);
+            if(p.life>2.4f || Math.abs(p.p.x)>65 || Math.abs(p.p.z)>65)projectiles.removeIndex(i);
+        }
     }
-    @Override public void render(){
-        float dt=Math.min(Gdx.graphics.getDeltaTime(),.04f);update(dt);
-        ScreenUtils.clear(.025f,.055f,.075f,1,true);
-        if(!menu){models.begin(camera);for(ModelInstance i:world)models.render(i,environment);if(lanRunning){ModelInstance other=new ModelInstance(remoteModel);other.transform.setToTranslation(remoteX,.7f,remoteZ);models.render(other,environment);}
-            for(Slug s:slugs)if(s.alive){ModelInstance temp=new ModelInstance(s.model);temp.transform.setToTranslation(s.p);models.render(temp,environment);}
-            models.end();}
+
+    @Override public void render() {
+        float dt=Math.min(Gdx.graphics.getDeltaTime(),.04f);
+        update(dt);
+        ScreenUtils.clear(.018f,.045f,.075f,1,true);
+        if(!menu) {
+            models.begin(camera);
+            for(ModelInstance i:world)models.render(i,environment);
+            renderHero(walkTime);
+            for(Slug s:slugs)renderSlug(s,dt);
+            for(Projectile p:projectiles) {
+                float pulse=1f+MathUtils.sin(p.phase)*.18f;
+                p.model.transform.idt().translate(p.p).rotate(Vector3.Y,yaw).scale(pulse,pulse,pulse*1.35f);
+                models.render(p.model,environment);
+            }
+            if(lanRunning) {
+                ModelInstance other=new ModelInstance(remoteModel);
+                other.transform.setToTranslation(remoteX,.9f,remoteZ);
+                models.render(other,environment);
+            }
+            models.end();
+        }
         drawHud();
     }
-    private void drawHud(){
+
+    private void drawText(String value,float x,float y,float scale,Color color) {
+        font.getData().setScale(scale);font.setColor(color);font.draw(batch,value,x,y);
+    }
+    private void drawHud() {
         float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();
         batch.begin();
-        if(menu){
-            font.getData().setScale(3.0f);font.setColor(.49f,.96f,.83f,1);font.draw(batch,"SLUGTERRA 3D",w*.34f,h*.78f);
-            font.getData().setScale(1.35f);font.setColor(Color.WHITE);font.draw(batch,"LA AVENTURA BAJO TIERRA",w*.37f,h*.68f);
-            font.getData().setScale(1.05f);
-            if(lanMenu){font.draw(batch,"MULTIJUGADOR POR RED LOCAL",w*.34f,h*.78f);font.draw(batch,"CREAR PARTIDA LAN",w*.39f,h*.58f);font.draw(batch,"UNIRSE A UNA PARTIDA LAN",w*.34f,h*.40f);font.draw(batch,"VOLVER",w*.46f,h*.18f);font.draw(batch,lanStatus,w*.40f,h*.10f);}
-            else if(credits){font.draw(batch,"CRÉDITOS",w*.44f,h*.78f);font.draw(batch,"Desarrollo: SergioOficial",w*.37f,h*.60f);font.draw(batch,"Motor: LibGDX · Android · Java",w*.34f,h*.48f);font.draw(batch,"Proyecto y diseño del juego: SergioOficial",w*.30f,h*.36f);font.draw(batch,"VOLVER",w*.46f,h*.15f);}
-            else if(customizing){font.draw(batch,"PERSONALIZAR EXPLORADOR",w*.35f,h*.53f);}
-            else {font.draw(batch,"PERSONALIZAR EXPLORADOR",w*.35f,h*.53f);font.draw(batch,"CONTINUAR AVENTURA",w*.38f,h*.42f);font.draw(batch,"NUEVA PARTIDA",w*.41f,h*.25f);font.draw(batch,"MULTIJUGADOR LAN",w*.40f,h*.16f);font.draw(batch,"CRÉDITOS",w*.45f,h*.07f);}
-        }else{
-            font.getData().setScale(1.25f);font.setColor(.72f,1,.91f,1);
-            String[] missions={"Captura tu primera babosa","Reúne cristales luminosos","Llega al río subterráneo","Captura 3 babosas","Explora libremente"};
-            font.draw(batch,"MISIÓN: "+missions[Math.min(quest,4)],22,h-25);
-            font.draw(batch,"VIDA "+(int)health+"    CAPTURADAS "+captured,22,h-55);
-            font.draw(batch,"FUEGO "+fire+"   AGUA "+water+"   ENERGÍA "+energy,22,h-85);
-            if(lanRunning)font.draw(batch,"LAN: "+lanStatus,22,h-115);
-            if(inventory){font.draw(batch,"MOCHILA",w*.43f,h*.78f);font.draw(batch,"Babosas: "+captured+"    Fuego: "+fire+"    Agua: "+water+"    Energía: "+energy,w*.30f,h*.65f);font.draw(batch,"TOCA ARRIBA PARA CERRAR",w*.38f,h*.88f);}
+        if(menu) {
+            drawText("SLUGTERRA 3D",w*.37f,h*.84f,2.8f,new Color(.56f,1f,.82f,1));
+            if(screen==0) {
+                drawText("ELIGE TU EQUIPO · PREPARA TU LANZADOR",w*.30f,h*.75f,1.05f,Color.WHITE);
+                drawText("CONTINUAR AVENTURA",w*.40f,h*.56f,1.35f,Color.WHITE);
+                drawText("PERSONAJES",w*.43f,h*.46f,1.2f,Color.WHITE);
+                drawText("ARSENAL",w*.45f,h*.36f,1.2f,Color.WHITE);
+                drawText("COLECCIÓN DE BABOSAS",w*.39f,h*.26f,1.2f,Color.WHITE);
+                drawText("MULTIJUGADOR LAN",w*.41f,h*.16f,1.1f,Color.WHITE);
+                drawText("CRÉDITOS",w*.45f,h*.07f,1.0f,Color.WHITE);
+            } else if(screen==1) {
+                drawText("SELECCIONA TU EXPLORADOR",w*.34f,h*.68f,1.5f,Color.WHITE);
+                for(int i=0;i<5;i++) {
+                    Color c=i==selectedHero?Color.GREEN:Color.WHITE;
+                    drawText(heroNames[i],w*(.08f+i*.185f),h*.43f,.82f,c);
+                    drawText(i==selectedHero?"ELEGIDO":"SELECCIONAR",w*(.08f+i*.185f),h*.34f,.58f,c);
+                }
+                drawText("VOLVER",w*.46f,h*.12f,1.15f,Color.WHITE);
+            } else if(screen==2) {
+                drawText("ARSENAL · LANZADORES",w*.36f,h*.68f,1.5f,Color.WHITE);
+                for(int i=0;i<3;i++)drawText((i==selectedWeapon?"▶ ":"")+weaponNames[i],w*.37f,h*(.55f-i*.16f),1.1f,i==selectedWeapon?Color.GREEN:Color.WHITE);
+                drawText("VOLVER",w*.46f,h*.12f,1.15f,Color.WHITE);
+            } else if(screen==3) {
+                drawText("ALMACÉN DE BABOSAS",w*.37f,h*.68f,1.5f,Color.WHITE);
+                drawText("FUEGO: "+fire+"  ·  HIELO: "+water+"  ·  ENERGÍA: "+energy,w*.30f,h*.51f,1.1f,Color.WHITE);
+                for(int i=0;i<3;i++)drawText((i==selectedSlug?"▶ ":"")+slugNames[i],w*.34f,h*(.40f-i*.09f),.95f,i==selectedSlug?Color.GREEN:Color.WHITE);
+                drawText("CAPTURADAS: "+captured,w*.41f,h*.19f,.9f,Color.WHITE);
+                drawText("VOLVER",w*.46f,h*.10f,1.1f,Color.WHITE);
+            } else if(screen==4) {
+                drawText("CRÉDITOS",w*.44f,h*.67f,1.5f,Color.WHITE);
+                drawText("CREACIÓN Y DESARROLLO: SERGIOOFICIAL",w*.29f,h*.51f,1.0f,Color.WHITE);
+                drawText("LIBGDX · JAVA · ANDROID",w*.38f,h*.40f,1.0f,Color.WHITE);
+                drawText("VOLVER",w*.46f,h*.15f,1.1f,Color.WHITE);
+            } else if(screen==5) {
+                drawText("MULTIJUGADOR POR RED LOCAL",w*.32f,h*.68f,1.35f,Color.WHITE);
+                drawText("CREAR PARTIDA LAN",w*.40f,h*.54f,1.1f,Color.WHITE);
+                drawText("UNIRSE A UNA PARTIDA LAN",w*.34f,h*.39f,1.1f,Color.WHITE);
+                drawText(lanStatus,w*.30f,h*.25f,.85f,Color.CYAN);
+                drawText("VOLVER",w*.46f,h*.12f,1.1f,Color.WHITE);
+            }
+        } else {
+            drawText(heroNames[selectedHero],22,h-24,1.0f,Color.WHITE);
+            drawText("VIDA "+(int)health+"   BABOSAS "+captured,22,h-52,.95f,new Color(.72f,1f,.91f,1));
+            drawText("FUEGO "+fire+"   HIELO "+water+"   ENERGÍA "+energy,22,h-80,.9f,Color.WHITE);
+            drawText(weaponNames[selectedWeapon],w*.42f,h-28,.85f,Color.WHITE);
+            if(lanRunning)drawText("LAN: "+lanStatus,22,h-108,.8f,Color.CYAN);
+            if(inventory) {
+                drawText("MOCHILA / ALMACÉN",w*.40f,h*.82f,1.4f,Color.WHITE);
+                drawText("BABOSAS CAPTURADAS: "+captured,w*.38f,h*.67f,1.05f,Color.WHITE);
+                drawText("FUEGO: "+fire+"   HIELO: "+water+"   ENERGÍA: "+energy,w*.35f,h*.55f,1.0f,Color.WHITE);
+                drawText("TOCA LA PARTE INFERIOR PARA CERRAR",w*.32f,h*.22f,.9f,Color.CYAN);
+            }
         }
         batch.end();
-        if(!menu){
-            shapes.begin(ShapeRenderer.ShapeType.Line);shapes.setColor(.35f,.92f,.83f,.8f);
-            shapes.circle(w*.16f,h*.22f,57);shapes.circle(w*.16f,h*.22f,20);
-            shapes.rect(w*.82f,h*.10f,w*.15f,h*.15f);shapes.rect(w*.82f,h*.28f,w*.15f,h*.15f);shapes.rect(w*.82f,h*.46f,w*.15f,h*.15f);
-            shapes.end();
-            batch.begin();font.setColor(Color.WHITE);font.draw(batch,"MOCHILA",w*.83f,h*.19f);font.draw(batch,"SALTAR",w*.85f,h*.37f);font.draw(batch,"CAPTURAR",w*.83f,h*.55f);batch.end();
+
+        shapes.begin(ShapeRenderer.ShapeType.Filled);
+        if(menu) {
+            shapes.setColor(.08f,.25f,.27f,.72f);shapes.rect(w*.28f,h*.035f,w*.44f,h*.80f);
+            shapes.setColor(.10f,.40f,.39f,.22f);shapes.rect(w*.30f,h*.05f,w*.40f,h*.76f);
+        } else {
+            shapes.setColor(.10f,.65f,.63f,.20f);shapes.circle(w*.15f,h*.20f,57);
+            shapes.setColor(.15f,.90f,.83f,.30f);shapes.circle(w*.15f,h*.20f,22);
+            shapes.setColor(.15f,.15f,.19f,.55f);shapes.circle(w*.87f,h*.19f,39);
+            shapes.circle(w*.87f,h*.39f,34);shapes.circle(w*.87f,h*.59f,34);
+            shapes.setColor(.35f,.85f,.78f,.35f);shapes.rect(w*.035f,h*.83f,w*.12f,h*.07f);
+        }
+        shapes.end();
+        if(!menu) {
+            batch.begin();
+            drawText("MOCHILA",w*.045f,h*.87f,.75f,Color.WHITE);
+            drawText("DISPARAR",w*.82f,h*.17f,.75f,Color.WHITE);
+            drawText("CAPTURAR",w*.81f,h*.38f,.72f,Color.WHITE);
+            drawText("SALTAR",w*.83f,h*.59f,.72f,Color.WHITE);
+            batch.end();
         }
     }
-    @Override public void resize(int width,int height){camera.viewportWidth=width;camera.viewportHeight=height;camera.update();}
-    private void startLanHost(){
-        stopLan(); lanStatus="Creando sala...";
-        lanThread=new Thread(()->{try{lanServer=new ServerSocket();lanServer.setReuseAddress(true);lanServer.bind(new InetSocketAddress(47777));lanStatus="Sala: "+getLanIp()+":47777 · esperando jugador";lanRunning=true;Socket peer=lanServer.accept();lanSocket=peer;lanStatus="Jugador conectado";lanExchange(peer,true);}catch(Exception e){lanStatus="Error LAN: "+e.getMessage();lanRunning=false;}},"SlugTerra-LAN-Host");lanThread.setDaemon(true);lanThread.start();
+
+    @Override public void resize(int width,int height) {
+        camera.viewportWidth=width;camera.viewportHeight=height;camera.update();
     }
-    private void joinLan(){
-        Gdx.input.getTextInput(new com.badlogic.gdx.Input.TextInputListener(){public void input(String ip){stopLan();lanStatus="Conectando...";lanThread=new Thread(()->{try{Socket peer=new Socket();peer.connect(new InetSocketAddress(ip.trim(),47777),5000);lanSocket=peer;lanRunning=true;lanStatus="Conectado a "+ip.trim();lanExchange(peer,false);}catch(Exception e){lanRunning=false;lanStatus="No se pudo conectar: "+e.getMessage();}},"SlugTerra-LAN-Client");lanThread.setDaemon(true);lanThread.start();}public void canceled(){}},"IP del anfitrión","192.168.1.100","IP del teléfono que creó la partida");
+
+    private void startLanHost() {
+        stopLan();lanStatus="Creando sala...";
+        lanThread=new Thread(()->{
+            try {
+                lanServer=new ServerSocket();lanServer.setReuseAddress(true);lanServer.bind(new InetSocketAddress(47777));
+                lanStatus="Sala: "+getLanIp()+":47777 · esperando jugador";lanRunning=true;
+                Socket peer=lanServer.accept();lanSocket=peer;lanStatus="Jugador conectado";lanExchange(peer,true);
+            } catch(Exception e) {lanStatus="Error LAN: "+e.getMessage();lanRunning=false;}
+        },"SlugTerra-LAN-Host");
+        lanThread.setDaemon(true);lanThread.start();
     }
-    private void lanExchange(Socket peer,boolean host){
-        try(BufferedReader in=new BufferedReader(new InputStreamReader(peer.getInputStream()));PrintWriter out=new PrintWriter(peer.getOutputStream(),true)){
-            while(!peer.isClosed()&&!Thread.currentThread().isInterrupted()){
+    private void joinLan() {
+        Gdx.input.getTextInput(new com.badlogic.gdx.Input.TextInputListener() {
+            public void input(String ip) {
+                stopLan();lanStatus="Conectando...";
+                lanThread=new Thread(()->{
+                    try {
+                        Socket peer=new Socket();peer.connect(new InetSocketAddress(ip.trim(),47777),5000);
+                        lanSocket=peer;lanRunning=true;lanStatus="Conectado a "+ip.trim();lanExchange(peer,false);
+                    } catch(Exception e) {lanRunning=false;lanStatus="No se pudo conectar: "+e.getMessage();}
+                },"SlugTerra-LAN-Client");
+                lanThread.setDaemon(true);lanThread.start();
+            }
+            public void canceled() {}
+        },"IP del anfitrión","192.168.1.100","IP del teléfono que creó la partida");
+    }
+    private void lanExchange(Socket peer,boolean host) {
+        try(BufferedReader in=new BufferedReader(new InputStreamReader(peer.getInputStream()));
+            PrintWriter out=new PrintWriter(peer.getOutputStream(),true)) {
+            while(!peer.isClosed()&&!Thread.currentThread().isInterrupted()) {
                 String line;
-                if(host){line=in.readLine();if(line==null)break;parseRemote(line);out.println(px+","+pz);}
+                if(host) {line=in.readLine();if(line==null)break;parseRemote(line);out.println(px+","+pz);}
                 else {out.println(px+","+pz);line=in.readLine();if(line==null)break;parseRemote(line);}
             }
-        }catch(Exception e){lanStatus="Conexión LAN cerrada";}finally{lanRunning=false;try{peer.close();}catch(Exception ignored){}}
+        } catch(Exception e) {lanStatus="Conexión LAN cerrada";}
+        finally {lanRunning=false;try{peer.close();}catch(Exception ignored){}}
     }
-    private String getLanIp(){try{Enumeration<NetworkInterface> nets=NetworkInterface.getNetworkInterfaces();while(nets.hasMoreElements()){NetworkInterface n=nets.nextElement();if(!n.isUp()||n.isLoopback())continue;Enumeration<java.net.InetAddress> addrs=n.getInetAddresses();while(addrs.hasMoreElements()){java.net.InetAddress a=addrs.nextElement();if(a instanceof Inet4Address&&!a.isLoopbackAddress())return a.getHostAddress();}}}catch(Exception ignored){}return "IP no disponible";}
-    private void parseRemote(String line){try{String[] v=line.split(",");if(v.length>=2){remoteX=MathUtils.clamp(Float.parseFloat(v[0]),-47,47);remoteZ=MathUtils.clamp(Float.parseFloat(v[1]),-47,47);}}catch(Exception ignored){}}
-    private void stopLan(){lanRunning=false;try{if(lanSocket!=null)lanSocket.close();}catch(Exception ignored){}try{if(lanServer!=null)lanServer.close();}catch(Exception ignored){}if(lanThread!=null)lanThread.interrupt();lanSocket=null;lanServer=null;}
-    @Override public void dispose(){stopLan();models.dispose();batch.dispose();shapes.dispose();font.dispose();for(Model m:owned)m.dispose();}
+    private String getLanIp() {
+        try {
+            Enumeration<NetworkInterface> nets=NetworkInterface.getNetworkInterfaces();
+            while(nets.hasMoreElements()) {
+                NetworkInterface n=nets.nextElement();if(!n.isUp()||n.isLoopback())continue;
+                Enumeration<java.net.InetAddress> addrs=n.getInetAddresses();
+                while(addrs.hasMoreElements()) {
+                    java.net.InetAddress a=addrs.nextElement();
+                    if(a instanceof Inet4Address&&!a.isLoopbackAddress())return a.getHostAddress();
+                }
+            }
+        } catch(Exception ignored) {}
+        return "IP no disponible";
+    }
+    private void parseRemote(String line) {
+        try {String[] v=line.split(",");if(v.length>=2){remoteX=MathUtils.clamp(Float.parseFloat(v[0]),-55,55);remoteZ=MathUtils.clamp(Float.parseFloat(v[1]),-55,55);}}
+        catch(Exception ignored) {}
+    }
+    private void stopLan() {
+        lanRunning=false;
+        try {if(lanSocket!=null)lanSocket.close();}catch(Exception ignored){}
+        try {if(lanServer!=null)lanServer.close();}catch(Exception ignored){}
+        if(lanThread!=null)lanThread.interrupt();
+        lanSocket=null;lanServer=null;
+    }
+
+    @Override public void dispose() {
+        stopLan();
+        models.dispose();batch.dispose();shapes.dispose();font.dispose();
+        for(Model m:owned)m.dispose();
+    }
 }
