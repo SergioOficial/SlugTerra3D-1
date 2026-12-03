@@ -127,7 +127,7 @@ func _toggle_inventory() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and active_touch == -1:
-			var distance := event.position.distance_to(center)
+			var distance: float = event.position.distance_to(center)
 			if distance <= radius + 38.0:
 				active_touch = event.index
 				_move_joystick(event.position)
