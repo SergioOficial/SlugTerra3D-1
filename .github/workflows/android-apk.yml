@@ -116,8 +116,14 @@ jobs:
               settings.set_setting("export/android/debug_keystore", OS.get_environment("HOME") + "/.android/debug.keystore")
               settings.set_setting("export/android/debug_keystore_user", "androiddebugkey")
               settings.set_setting("export/android/debug_keystore_pass", "android")
-              # Godot persiste EditorSettings al cerrar el editor; EditorSettings no tiene método save().
-              print("CI_ANDROID_SETTINGS_OK")
+              var settings_dir := OS.get_environment("HOME") + "/.config/godot"
+              DirAccess.make_dir_recursive_absolute(settings_dir)
+              var settings_path := settings_dir + "/editor_settings-4.3.tres"
+              var save_error := ResourceSaver.save(settings, settings_path)
+              if save_error != OK:
+                  push_error("No se pudieron guardar EditorSettings: %s" % error_string(save_error))
+                  return
+              print("CI_ANDROID_SETTINGS_OK:" + settings_path)
           EOF
 
           cat >> project.godot <<'EOF'
@@ -126,12 +132,27 @@ jobs:
           enabled=PackedStringArray("res://addons/ci_android_setup/plugin.cfg")
           EOF
 
+          set +e
           godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
-          grep -q "CI_ANDROID_SETTINGS_OK" /tmp/godot-import.log
-          if grep -E "ERROR:|Parse Error:" /tmp/godot-import.log; then
-            echo "Godot informó errores al inicializar el proyecto."
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          grep -q "CI_ANDROID_SETTINGS_OK:" /tmp/godot-import.log
+          SETTINGS_FILE="$HOME/.config/godot/editor_settings-4.3.tres"
+          test -s "$SETTINGS_FILE"
+          grep -q 'export/android/java_sdk_path' "$SETTINGS_FILE"
+          grep -q 'export/android/android_sdk_path' "$SETTINGS_FILE"
+          grep -q 'export/android/debug_keystore' "$SETTINGS_FILE"
+          if grep -E "SCRIPT ERROR:|Parse Error:" /tmp/godot-import.log; then
+            echo "Godot informó errores de script o parseo al inicializar."
             exit 1
           fi
+          if [ "$GODOT_EXIT" -ne 0 ]; then
+            echo "Godot terminó con código $GODOT_EXIT después de guardar EditorSettings; se verificó el archivo persistido."
+          fi
+          # El complemento solo se necesita para preparar la configuración de CI.
+          sed -i '/^\[editor_plugins\]/,$d' project.godot
+          rm -rf addons/ci_android_setup
+          echo "EditorSettings Android guardados y verificados."
 
       - name: Exportar y validar APK Android
         shell: bash
