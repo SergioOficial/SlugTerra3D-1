@@ -23,17 +23,30 @@ jobs:
         with:
           lfs: true
 
-      - name: Preparar Godot y las plantillas
+      - name: Preparar Java y firma Android
         shell: bash
         run: |
-          mkdir -p ~/.config ~/.local/share/godot/export_templates
-          cp -a /root/.config/godot ~/.config/
-          cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          apt-get update
+          apt-get install -y openjdk-17-jdk
+          mkdir -p "$HOME/.config/godot" "$HOME/.android" "$HOME/.godot"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [resource]
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
+          export/android/android_sdk_path = "/root/Android/Sdk"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          mkdir -p .godot/editor .godot/imported
+          chmod -R u+rwX .godot
 
       - name: Importar recursos del proyecto
+        shell: bash
         run: godot --headless --editor --path . --quit
 
       - name: Crear APK de Android
+        shell: bash
         run: |
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/SlugTerra3D.apk
