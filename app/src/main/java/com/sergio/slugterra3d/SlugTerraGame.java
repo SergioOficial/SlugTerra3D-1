@@ -1,6 +1,7 @@
 package com.sergio.slugterra3d;
 
 import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
@@ -9,7 +10,7 @@ import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
-import com.badlogic.gdx.graphics.g3d.utils.ModelBatch;
+import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -78,13 +79,13 @@ public class SlugTerraGame extends ApplicationAdapter {
 
     private Model makeBox(float w,float h,float d, Color c, boolean lit) {
         Material m=new Material(ColorAttribute.createDiffuse(c));
-        if(lit)m.set(ColorAttribute.createEmissive(c.cpy().scl(.45f)));
+        if(lit)m.set(ColorAttribute.createEmissive(c.cpy().mul(.45f)));
         Model model=builder.createBox(w,h,d,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
         owned.add(model); return model;
     }
     private Model makeSphere(float r, Color c, boolean glow) {
         Material m=new Material(ColorAttribute.createDiffuse(c));
-        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().scl(.8f)));
+        if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.8f)));
         Model model=builder.createSphere(r*2,r*2,r*2,20,16,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
         owned.add(model); return model;
     }
@@ -102,7 +103,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         this.slugModels=slugModels;
         for(int i=0;i<9;i++){int k=i%3;float x=MathUtils.random(-35,35),z=MathUtils.random(-35,35);slugs.add(new Slug(x,z,k,slugModels[k]));}
     }
-    private void load(){var p=Gdx.app.getPreferences("slugterra");fire=p.getInteger("fire",2);water=p.getInteger("water",1);energy=p.getInteger("energy",0);captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);shirtIndex=p.getInteger("shirt",0);}
+    private void load(){Preferences p=Gdx.app.getPreferences("slugterra");fire=p.getInteger("fire",2);water=p.getInteger("water",1);energy=p.getInteger("energy",0);captured=p.getInteger("captured",0);quest=p.getInteger("quest",0);shirtIndex=p.getInteger("shirt",0);}
     private void save(){var p=Gdx.app.getPreferences("slugterra");p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);p.putInteger("captured",captured);p.putInteger("quest",quest);p.putInteger("shirt",shirtIndex);p.flush();}
     private void newGame(){fire=2;water=1;energy=0;captured=0;quest=0;health=100;save();}
     private void jump(){pitch=MathUtils.clamp(pitch+2,-65,55);}
