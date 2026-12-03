@@ -2,79 +2,86 @@
 
 # 🐌 SlugTerra 3D
 
-**Explora. Captura. Equipa. Sobrevive.**
+### Explora un mundo oculto. Captura babosas. Vive tu aventura.
 
-Un juego de aventura y exploración en 3D para Android. Adéntrate en un mundo subterráneo, descubre sus rincones y lleva contigo a tus babosas.
+**Una aventura 3D para Android, lista para instalar y jugar.**
 
-[![Descargar APK](https://img.shields.io/badge/ANDROID-DESCARGAR%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
-[![Ver versiones](https://img.shields.io/badge/GitHub-VER%20VERSIONES-181717?style=for-the-badge&logo=github)](https://github.com/SergioOficial/SlugTerra3D-1/releases)
+[![DESCARGAR APK](https://img.shields.io/badge/ANDROID-DESCARGAR%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
+
+[Ver todas las versiones](https://github.com/SergioOficial/SlugTerra3D-1/releases)
 
 </div>
 
 ---
 
-## 📱 ¿Qué es SlugTerra 3D?
+## 🌎 Conoce el juego
 
-SlugTerra 3D es una aventura en primera persona creada para jugarse directamente en teléfonos Android. Su escenario es un bosque subterráneo con vegetación, hongos luminosos, agua y niebla.
+SlugTerra 3D es un juego de exploración y acción en primera persona. La aventura transcurre en un entorno subterráneo lleno de vegetación, hongos luminosos, agua y rincones por descubrir.
 
-La idea es explorar el entorno, capturar babosas, equiparlas y utilizar tu lanzador mientras avanzas por el mundo.
+Recorre el escenario, captura babosas, equípalas y utiliza tu lanzador mientras exploras.
 
-## ✨ Características
+## ⭐ ¿Qué puedes hacer?
 
-- **Exploración 3D:** recorre un entorno subterráneo con diferentes elementos naturales.
-- **Babosas:** captura y equipa tus compañeras.
-- **Personalización:** adapta la apariencia de tu personaje.
-- **Acción:** utiliza el lanzador y los controles táctiles.
-- **Progreso local:** conserva tu partida en el dispositivo.
-- **Sin conexión:** el juego está pensado para jugarse sin Internet.
+- **Explorar:** recorre un bosque subterráneo en 3D.
+- **Capturar babosas:** encuentra y captura tus compañeras.
+- **Equipar:** prepara tus babosas para la aventura.
+- **Personalizar:** cambia la apariencia de tu personaje.
+- **Usar el lanzador:** utiliza las herramientas y acciones disponibles durante la partida.
+- **Guardar tu avance:** conserva los datos de tu partida en el dispositivo.
 
-## ⬇️ Cómo descargar e instalar
+## 📲 Descargar e instalar en Android
 
-No necesitas instalar Godot ni programas de desarrollo. Solo necesitas un teléfono Android.
+**No necesitas Godot, una computadora ni programas especiales.** Solo necesitas tu teléfono Android y el archivo APK.
 
-1. Pulsa el botón verde **DESCARGAR APK** que aparece al principio de esta página.
-2. Espera a que termine la descarga del archivo `SlugTerra3D.apk`.
-3. Abre el archivo desde las notificaciones o desde la carpeta **Descargas**.
-4. Si Android muestra un aviso, permite instalar aplicaciones desde esa fuente.
-5. Pulsa **Instalar** y, cuando termine, abre SlugTerra 3D.
+1. Pulsa el botón verde **DESCARGAR APK** que aparece al inicio de esta página.
+2. Espera a que se descargue el archivo llamado `SlugTerra3D.apk`.
+3. Abre el archivo desde la notificación de descarga o desde la carpeta **Descargas**.
+4. Si Android lo solicita, permite la instalación desde esa fuente.
+5. Pulsa **Instalar**.
+6. Cuando termine, abre el juego y comienza a explorar.
 
-> Si ya tienes una versión anterior, Android puede pedirte que la actualices. Descarga siempre el APK desde este repositorio oficial.
+> **¿Android bloqueó la instalación?** Entra en los ajustes que Android muestra en el aviso y autoriza temporalmente la instalación desde la aplicación que utilizaste para abrir el APK. Después puedes desactivar ese permiso.
 
-## 🎮 Controles del juego
+## 🎮 Controles
 
-| Control | Acción |
+| Control en pantalla | Para qué sirve |
 | --- | --- |
 | Joystick izquierdo | Mover al personaje |
-| Arrastrar la zona derecha | Girar la cámara y mirar alrededor |
+| Deslizar por la parte derecha | Girar la cámara y mirar alrededor |
 | Botón de salto | Saltar |
-| Botón de disparo | Utilizar el lanzador |
+| Botón de disparo | Disparar con el lanzador |
 | Botón de captura | Capturar babosas |
 | Botón de mochila | Abrir el inventario |
 
-## 🔄 Actualizaciones
+## 🔄 Actualizaciones del juego
 
-Las nuevas versiones se publicarán en la sección **Releases** de GitHub. El botón de descarga de esta página está preparado para dirigir siempre al APK de la versión más reciente publicada con la etiqueta `android-latest`.
+Las versiones nuevas se publican en **GitHub Releases**.
 
-- [Descargar la versión más reciente](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
-- [Consultar todas las versiones](https://github.com/SergioOficial/SlugTerra3D-1/releases)
+- [⬇️ Descargar el APK más reciente](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
+- [📦 Ver el historial de versiones](https://github.com/SergioOficial/SlugTerra3D-1/releases)
 
-## 🛠️ Información del proyecto
+El enlace principal se mantiene reservado para el APK más reciente que se haya compilado y publicado correctamente.
 
-- **Nombre:** SlugTerra 3D
-- **Plataforma:** Android
-- **Formato:** APK
-- **Modo de juego:** un jugador
-- **Conexión:** no requiere Internet para jugar
-- **Repositorio oficial:** [SergioOficial/SlugTerra3D-1](https://github.com/SergioOficial/SlugTerra3D-1)
+## 📋 Información
 
-## ⚠️ Importante
+| Dato | Detalle |
+| --- | --- |
+| Nombre | SlugTerra 3D |
+| Plataforma | Android |
+| Archivo | APK |
+| Cámara | Primera persona |
+| Tipo | Aventura y exploración 3D |
+| Conexión | Diseñado para jugar sin Internet |
+| Proyecto | [SergioOficial/SlugTerra3D-1](https://github.com/SergioOficial/SlugTerra3D-1) |
 
-El botón de descarga estará disponible cuando GitHub Actions termine correctamente la compilación y publique el archivo APK en Releases. Si todavía no aparece el archivo, significa que la compilación está en proceso o que debe corregirse algún error antes de publicar esa versión.
+## ❗ Si no aparece el APK
+
+El botón de descarga solo tendrá un archivo disponible después de que la compilación automática termine correctamente. Si todavía no puedes descargarlo, revisa la sección [Actions](https://github.com/SergioOficial/SlugTerra3D-1/actions): allí se muestra si la compilación está en proceso o si ocurrió algún error.
 
 ---
 
 <div align="center">
 
-**SlugTerra 3D — Tu aventura comienza bajo tierra.**
+**🐌 SlugTerra 3D — La aventura comienza bajo tierra.**
 
 </div>
