@@ -116,7 +116,7 @@ jobs:
               settings.set_setting("export/android/debug_keystore", OS.get_environment("HOME") + "/.android/debug.keystore")
               settings.set_setting("export/android/debug_keystore_user", "androiddebugkey")
               settings.set_setting("export/android/debug_keystore_pass", "android")
-              settings.save()
+              # Godot guarda EditorSettings al cerrar el editor; no existe settings.save().
               print("CI_ANDROID_SETTINGS_OK")
           EOF
 
