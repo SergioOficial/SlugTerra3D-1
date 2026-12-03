@@ -7,8 +7,8 @@ android {
         applicationId 'com.sergio.slugterra3d'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '1.2.0'
+        versionCode 4
+        versionName '1.2.1'
     }
     sourceSets.main.jniLibs.srcDirs = ["$buildDir/jniLibs"]
 }
@@ -31,19 +31,18 @@ tasks.register('copyAndroidNatives') {
     doLast {
         delete "$buildDir/jniLibs"
         configurations.natives.files.each { archive ->
+            def abi = androidAbis.find { archive.name.contains("natives-${it}") }
+            if (abi == null) {
+                throw new GradleException("No se reconoce el ABI del paquete nativo: ${archive.name}")
+            }
             copy {
                 from zipTree(archive)
                 include '**/*.so'
-                into "$buildDir/jniLibs"
                 eachFile { details ->
-                    def abi = androidAbis.find { details.path.contains(it) }
-                    if (abi == null) {
-                        details.exclude()
-                    } else {
-                        details.path = "$abi/${details.name}"
-                    }
+                    details.path = details.name
                 }
                 includeEmptyDirs = false
+                into "$buildDir/jniLibs/${abi}"
             }
         }
 
@@ -52,7 +51,7 @@ tasks.register('copyAndroidNatives') {
                 include '*.so'
             }.files
             if (nativeFiles.isEmpty()) {
-                throw new GradleException("No se copiaron bibliotecas nativas para ${abi}. Revisa los artefactos natives de LibGDX.")
+                throw new GradleException("No se copiaron bibliotecas nativas para ${abi}. Revisa el artefacto ${abi} de LibGDX.")
             }
             if (!nativeFiles.any { it.name == 'libgdx.so' }) {
                 throw new GradleException("Falta libgdx.so para ${abi}. La APK no podrá iniciar LibGDX.")
