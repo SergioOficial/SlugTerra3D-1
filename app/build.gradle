@@ -22,10 +22,20 @@ dependencies {
     natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-arm64-v8a'
 }
 
-tasks.register('copyAndroidNatives', Copy) {
-    from { configurations.natives.collect { zipTree(it) } }
-    into "$buildDir/jniLibs"
-    include '**/*.so'
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+tasks.register('copyAndroidNatives') {
+    doLast {
+        delete "$buildDir/jniLibs"
+        configurations.natives.each { archive ->
+            ['armeabi-v7a', 'arm64-v8a'].each { abi ->
+                copy {
+                    from zipTree(archive)
+                    include "**/${abi}/*.so"
+                    into "$buildDir/jniLibs/${abi}"
+                    eachFile { details -> details.path = details.name }
+                    includeEmptyDirs = false
+                }
+            }
+        }
+    }
 }
 tasks.named('preBuild').configure { dependsOn 'copyAndroidNatives' }
