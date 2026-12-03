@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -156,7 +157,7 @@ public class SlugTerraGame extends ApplicationAdapter {
                         save();
                     } else if(screen==3) {
                         if(ny<.17f) screen=0;
-                        else selectedSlug=MathUtils.clamp((int)((.62f-ny)/.043f),0,slugNames.length-1);
+                        else selectedSlug=MathUtils.clamp((int)((.60f-ny)/.043f),0,slugNames.length-1);
                         save();
                     } else if(screen==4) {
                         if(ny<.25f) screen=0;
@@ -530,7 +531,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             } else if(screen==3) {
                 drawText("ALMACÉN DE BABOSAS",w*.37f,h*.68f,1.5f,Color.WHITE);
                 drawText("FUEGO: "+fire+"  ·  HIELO: "+water+"  ·  ENERGÍA: "+energy,w*.30f,h*.51f,1.1f,Color.WHITE);
-                for(int i=0;i<slugNames.length;i++)drawText((i==selectedSlug?"▶ ":"")+slugNames[i],w*.25f,h*(.46f-i*.043f),.72f,i==selectedSlug?Color.GREEN:Color.WHITE);
+                for(int i=0;i<slugNames.length;i++)drawText((i==selectedSlug?"▶ ":"")+slugNames[i],w*.25f,h*(.58f-i*.043f),.72f,i==selectedSlug?Color.GREEN:Color.WHITE);
                 drawText("CAPTURADAS: "+captured,w*.41f,h*.19f,.9f,Color.WHITE);
                 drawText("VOLVER",w*.46f,h*.10f,1.1f,Color.WHITE);
             } else if(screen==4) {
