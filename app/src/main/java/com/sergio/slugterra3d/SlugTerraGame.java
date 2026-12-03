@@ -8,6 +8,7 @@ import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g3d.*;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
@@ -42,6 +43,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     private SpriteBatch batch;
     private ShapeRenderer shapes;
     private BitmapFont font;
+    private FreeTypeFontGenerator fontGenerator;
 
     private float yaw = 0, pitch = 0, health = 100;
     private float px = 0, pz = 7, speed = 5.2f;
@@ -66,7 +68,9 @@ public class SlugTerraGame extends ApplicationAdapter {
     };
 
     private Model torsoModel, headModel, hairModel, armModel, legModel, bootModel, beltModel;
-    private Model[] heroTorsoModels, heroArmModels, heroHairModels;
+    private Model[] heroTorsoModels, heroArmModels, heroHairModels, heroBadgeModels;
+    private Model heroEyeModel, heroPupilModel, slugMouthModel, slugCheekModel;
+    private Model[] slugAntennaModels;
     private Model[] slugBodyModels, slugHeadModels, slugEyeModels, slugPupilModels, slugTailModels, projectileModels;
     private Model remoteModel;
     private CharacterRig heroRig;
@@ -82,13 +86,14 @@ public class SlugTerraGame extends ApplicationAdapter {
 
     private static class CharacterRig {
         ModelInstance torso, head, hair, leftArm, rightArm, leftLeg, rightLeg, leftBoot, rightBoot, belt;
+        ModelInstance eyeL, eyeR, pupilL, pupilR, badge;
     }
     private static class Slug {
         Vector3 p;
         int kind;
         boolean alive = true;
         float phase;
-        ModelInstance body, head, eyeL, eyeR, pupilL, pupilR, tail;
+        ModelInstance body, head, eyeL, eyeR, pupilL, pupilR, tail, antennaL, antennaR, mouth, cheekL, cheekR;
         Slug(float x,float z,int k) { p=new Vector3(x,.35f,z);kind=k;phase=MathUtils.random(0,6.28f); }
     }
     private static class Projectile {
@@ -107,10 +112,17 @@ public class SlugTerraGame extends ApplicationAdapter {
         builder = new ModelBuilder();
         batch = new SpriteBatch();
         shapes = new ShapeRenderer();
-        font = new BitmapFont();
+        try {
+            fontGenerator=new FreeTypeFontGenerator(Gdx.files.absolute("/system/fonts/Roboto-Regular.ttf"));
+            FreeTypeFontGenerator.FreeTypeFontParameter fp=new FreeTypeFontGenerator.FreeTypeFontParameter();
+            fp.size=34;fp.minFilter=Texture.TextureFilter.Linear;fp.magFilter=Texture.TextureFilter.Linear;
+            font=fontGenerator.generateFont(fp);
+        } catch(Throwable fontError) {
+            font=new BitmapFont();
+            font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        }
         font.setUseIntegerPositions(false);
-        font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
-        font.getData().setScale(1.25f);
+        font.getData().setScale(1.0f);
         surfaceTexture = makePatternTexture(new Color(.42f,.48f,.40f,1),new Color(.72f,.76f,.63f,1),731);
         barkTexture = makePatternTexture(new Color(.25f,.13f,.075f,1),new Color(.48f,.29f,.14f,1),912);
 
@@ -262,21 +274,27 @@ public class SlugTerraGame extends ApplicationAdapter {
         legModel=makeSphere(.35f,.88f,.38f,new Color(.14f,.17f,.22f,1),false);
         bootModel=makeSphere(.42f,.27f,.58f,new Color(.10f,.12f,.16f,1),false);
         beltModel=makeBox(.86f,.16f,.52f,new Color(.10f,.10f,.12f,1),false);
-        heroTorsoModels=new Model[5];heroArmModels=new Model[5];heroHairModels=new Model[5];
+        heroTorsoModels=new Model[5];heroArmModels=new Model[5];heroHairModels=new Model[5];heroBadgeModels=new Model[5];
+        heroEyeModel=makeSphere(.14f,.16f,.08f,Color.WHITE,false);
+        heroPupilModel=makeSphere(.065f,.085f,.045f,new Color(.025f,.035f,.05f,1),false);
         Color[] hairColors={new Color(.25f,.12f,.07f,1),new Color(.12f,.08f,.10f,1),new Color(.18f,.13f,.09f,1),new Color(.54f,.34f,.12f,1),new Color(.10f,.08f,.08f,1)};
         for(int i=0;i<5;i++) {
             heroTorsoModels[i]=makeSphere(.84f,1.08f,.60f,heroColors[i],false);
             heroArmModels[i]=makeSphere(.30f,.82f,.34f,heroColors[i],false);
             heroHairModels[i]=makeSphere(.72f,.40f,.68f,hairColors[i],false);
+            heroBadgeModels[i]=makeSphere(.22f,.22f,.09f,i==0?new Color(.98f,.76f,.20f,1):heroColors[i].cpy().lerp(Color.WHITE,.35f),true);
         }
 
-        slugBodyModels=new Model[slugNames.length];slugHeadModels=new Model[slugNames.length];slugEyeModels=new Model[slugNames.length];slugPupilModels=new Model[slugNames.length];slugTailModels=new Model[slugNames.length];
+        slugBodyModels=new Model[slugNames.length];slugHeadModels=new Model[slugNames.length];slugEyeModels=new Model[slugNames.length];slugPupilModels=new Model[slugNames.length];slugTailModels=new Model[slugNames.length];slugAntennaModels=new Model[slugNames.length];
+        slugMouthModel=makeSphere(.18f,.055f,.055f,new Color(.16f,.035f,.035f,1),false);
+        slugCheekModel=makeSphere(.12f,.085f,.06f,new Color(1f,.48f,.48f,1),false);
         for(int i=0;i<slugNames.length;i++) {
             slugBodyModels[i]=makeSphere(1.05f,.66f,.72f,slugColors[i],true);
             slugHeadModels[i]=makeSphere(.68f,.60f,.66f,slugColors[i].cpy().lerp(Color.WHITE,.12f),true);
             slugEyeModels[i]=makeSphere(.18f,.20f,.14f,Color.WHITE,false);
             slugPupilModels[i]=makeSphere(.08f,.10f,.07f,new Color(.04f,.05f,.08f,1),false);
             slugTailModels[i]=makeSphere(.72f,.24f,.32f,slugColors[i].cpy().mul(.78f),true);
+            slugAntennaModels[i]=makeSphere(.16f,.42f,.16f,slugColors[i].cpy().lerp(Color.WHITE,.28f),true);
         }
         projectileModels=new Model[slugNames.length];
         for(int i=0;i<slugNames.length;i++)projectileModels[i]=makeSphere(.34f,.34f,.72f,slugColors[i],true);
@@ -323,6 +341,9 @@ public class SlugTerraGame extends ApplicationAdapter {
         heroRig.leftLeg=instance(legModel);heroRig.rightLeg=instance(legModel);
         heroRig.leftBoot=instance(bootModel);heroRig.rightBoot=instance(bootModel);
         heroRig.belt=instance(beltModel);
+        heroRig.eyeL=instance(heroEyeModel);heroRig.eyeR=instance(heroEyeModel);
+        heroRig.pupilL=instance(heroPupilModel);heroRig.pupilR=instance(heroPupilModel);
+        heroRig.badge=instance(heroBadgeModels[selectedHero]);
     }
     private void renderHero(float time) {
         float bob=Math.abs(MathUtils.sin(time*9f))*.07f;
@@ -333,7 +354,14 @@ public class SlugTerraGame extends ApplicationAdapter {
         float yawDeg=yaw;
         setPart(heroRig.torso,frontX,bodyY,frontZ,.82f,1.05f,.48f,yawDeg,0);
         setPart(heroRig.head,frontX,bodyY+1.0f,frontZ,.55f,.61f,.54f,yawDeg,0);
-        setPart(heroRig.hair,frontX,bodyY+1.28f,frontZ-.02f,.59f,.31f,.58f,yawDeg,0);
+        float hairW=selectedHero==1?.68f:(selectedHero==3?.55f:.59f);
+        float hairH=selectedHero==4?.22f:.31f;
+        setPart(heroRig.hair,frontX,bodyY+1.28f,frontZ-.02f,hairW,hairH,.58f,yawDeg,0);
+        setPart(heroRig.eyeL,frontX-.16f,bodyY+1.02f,frontZ-.285f,.85f,.85f,.85f,yawDeg,0);
+        setPart(heroRig.eyeR,frontX+.16f,bodyY+1.02f,frontZ-.285f,.85f,.85f,.85f,yawDeg,0);
+        setPart(heroRig.pupilL,frontX-.16f,bodyY+1.02f,frontZ-.335f,1,1,1,yawDeg,0);
+        setPart(heroRig.pupilR,frontX+.16f,bodyY+1.02f,frontZ-.335f,1,1,1,yawDeg,0);
+        setPart(heroRig.badge,frontX,bodyY+.12f,frontZ-.30f,.85f,.85f,.85f,yawDeg,0);
         setPart(heroRig.leftArm,frontX-.55f,bodyY+.08f,frontZ,.25f,.76f,.28f,yawDeg,armSwing);
         setPart(heroRig.rightArm,frontX+.55f,bodyY+.08f,frontZ,.25f,.76f,.28f,yawDeg,-armSwing-18);
         setPart(heroRig.leftLeg,frontX-.22f,bodyY-.80f,frontZ,.31f,.82f,.34f,yawDeg,legSwing);
@@ -343,6 +371,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         setPart(heroRig.belt,frontX,bodyY-.36f,frontZ,.86f,.16f,.52f,yawDeg,0);
         models.render(heroRig.torso,environment);
         models.render(heroRig.head,environment);models.render(heroRig.hair,environment);
+        models.render(heroRig.eyeL,environment);models.render(heroRig.eyeR,environment);
+        models.render(heroRig.pupilL,environment);models.render(heroRig.pupilR,environment);models.render(heroRig.badge,environment);
         models.render(heroRig.leftArm,environment);
         models.render(heroRig.rightArm,environment);
         models.render(heroRig.leftLeg,environment);models.render(heroRig.rightLeg,environment);
@@ -358,6 +388,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         s.eyeL=instance(slugEyeModels[k]);s.eyeR=instance(slugEyeModels[k]);
         s.pupilL=instance(slugPupilModels[k]);s.pupilR=instance(slugPupilModels[k]);
         s.tail=instance(slugTailModels[k]);
+        s.antennaL=instance(slugAntennaModels[k]);s.antennaR=instance(slugAntennaModels[k]);
+        s.mouth=instance(slugMouthModel);s.cheekL=instance(slugCheekModel);s.cheekR=instance(slugCheekModel);
     }
     private void renderSlug(Slug s,float dt) {
         if(!s.alive)return;
@@ -373,9 +405,17 @@ public class SlugTerraGame extends ApplicationAdapter {
         setSlugPart(s.pupilL,s.p.x-.22f,y+.27f,s.p.z-1.055f,1,1,1,yawDeg);
         setSlugPart(s.pupilR,s.p.x+.22f,y+.27f,s.p.z-1.055f,1,1,1,yawDeg);
         setSlugPart(s.tail,s.p.x,y-.10f,s.p.z+.78f,.85f,.8f,1.1f,yawDeg);
+        float feeler=.55f+(s.kind%3)*.12f;
+        setSlugPart(s.antennaL,s.p.x-.25f,y+.48f,s.p.z-.62f,.75f,feeler,.75f,yawDeg-10);
+        setSlugPart(s.antennaR,s.p.x+.25f,y+.48f,s.p.z-.62f,.75f,feeler,.75f,yawDeg+10);
+        setSlugPart(s.mouth,s.p.x,y-.13f,s.p.z-1.02f,1,1,1,yawDeg);
+        setSlugPart(s.cheekL,s.p.x-.38f,y+.03f,s.p.z-.91f,1,1,1,yawDeg);
+        setSlugPart(s.cheekR,s.p.x+.38f,y+.03f,s.p.z-.91f,1,1,1,yawDeg);
         models.render(s.body,environment);models.render(s.head,environment);
         models.render(s.eyeL,environment);models.render(s.eyeR,environment);
         models.render(s.pupilL,environment);models.render(s.pupilR,environment);models.render(s.tail,environment);
+        models.render(s.antennaL,environment);models.render(s.antennaR,environment);
+        models.render(s.mouth,environment);models.render(s.cheekL,environment);models.render(s.cheekR,environment);
     }
 
     private void load() {
@@ -655,6 +695,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     @Override public void dispose() {
         stopLan();
         models.dispose();batch.dispose();shapes.dispose();font.dispose();
+        if(fontGenerator!=null)fontGenerator.dispose();
         for(Model m:owned)m.dispose();
         for(Texture t:ownedTextures)t.dispose();
     }
