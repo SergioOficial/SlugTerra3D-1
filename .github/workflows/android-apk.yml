@@ -11,46 +11,99 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: slugterra-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     name: Exportar APK Android
     runs-on: ubuntu-24.04
     container:
       image: barichello/godot-ci:4.3
+    env:
+      GODOT_VERSION: "4.3"
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      ANDROID_HOME: /root/Android/Sdk
+      ANDROID_SDK_ROOT: /root/Android/Sdk
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      - name: Preparar Java y firma Android
+      - name: Preparar Java, Android SDK y firma
         shell: bash
         run: |
+          set -euxo pipefail
           apt-get update
-          apt-get install -y openjdk-17-jdk
-          mkdir -p "$HOME/.config/godot" "$HOME/.android" "$HOME/.godot"
+          apt-get install -y openjdk-17-jdk curl unzip
+          export PATH="$JAVA_HOME/bin:$PATH"
+
+          SDK="$ANDROID_SDK_ROOT"
+          if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$(find / -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
+            if [ -n "$SDKMANAGER" ]; then
+              SDK="$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")"
+            fi
+          fi
+          if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            echo "No se encontró Android SDK con sdkmanager."
+            find / -maxdepth 5 -type f -name sdkmanager 2>/dev/null || true
+            exit 1
+          fi
+          echo "Android SDK detectado en: $SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+          mkdir -p "$HOME/.android" "$HOME/.config/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+          curl -fL "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o /tmp/godot-templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          TEMPLATE_DIR="$(find /tmp/godot-templates -type f -name android_debug.apk -printf '%h\n' | head -n 1)"
+          if [ -z "$TEMPLATE_DIR" ]; then
+            echo "El paquete oficial no contiene android_debug.apk"
+            find /tmp/godot-templates -maxdepth 4 -type f | head -n 50
+            exit 1
+          fi
+          cp "$TEMPLATE_DIR"/android_*.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+
           cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
           [resource]
-          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
-          export/android/android_sdk_path = "/root/Android/Sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$SDK"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          mkdir -p .godot/editor .godot/imported
-          chmod -R u+rwX .godot
 
-      - name: Importar recursos del proyecto
+          java -version
+          "$SDK/platform-tools/adb" version
+          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Importar y validar el proyecto
         shell: bash
-        run: godot --headless --editor --path . --quit
+        run: |
+          set -euxo pipefail
+          godot --headless --editor --path . --quit
 
       - name: Crear APK de Android
         shell: bash
         run: |
+          set -euxo pipefail
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/SlugTerra3D.apk
           test -s build/SlugTerra3D.apk
+          file build/SlugTerra3D.apk
+          ls -lh build/SlugTerra3D.apk
 
       - name: Publicar APK descargable
         uses: softprops/action-gh-release@v2
@@ -58,8 +111,8 @@ jobs:
           tag_name: android-latest
           name: SlugTerra 3D - APK más reciente
           body: |
-            Compilación automática para Android.
-            Descarga SlugTerra3D.apk e instálalo en tu dispositivo.
+            APK Android generado automáticamente desde la versión más reciente de main.
+            Descarga SlugTerra3D.apk e instálalo en tu dispositivo Android.
           files: build/SlugTerra3D.apk
           overwrite_files: true
           make_latest: true
