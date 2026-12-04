@@ -31,35 +31,23 @@ def androidAbis = ['armeabi-v7a', 'arm64-v8a']
 tasks.register('copyAndroidNatives') {
     inputs.files(configurations.natives)
     outputs.dir("$buildDir/jniLibs")
-
     doLast {
         delete "$buildDir/jniLibs"
         configurations.natives.files.each { archive ->
             def abi = androidAbis.find { archive.name.contains("natives-${it}") }
-            if (abi == null) {
-                throw new GradleException("No se reconoce el ABI del paquete nativo: ${archive.name}")
-            }
+            if (abi == null) throw new GradleException("No se reconoce el ABI del paquete nativo: ${archive.name}")
             copy {
                 from zipTree(archive)
                 include '**/*.so'
-                eachFile { details ->
-                    details.path = details.name
-                }
+                eachFile { details -> details.path = details.name }
                 includeEmptyDirs = false
                 into "$buildDir/jniLibs/${abi}"
             }
         }
-
         androidAbis.each { abi ->
-            def nativeFiles = fileTree("$buildDir/jniLibs/${abi}").matching {
-                include '*.so'
-            }.files
-            if (nativeFiles.isEmpty()) {
-                throw new GradleException("No se copiaron bibliotecas nativas para ${abi}. Revisa el artefacto ${abi} de LibGDX.")
-            }
-            if (!nativeFiles.any { it.name == 'libgdx.so' }) {
-                throw new GradleException("Falta libgdx.so para ${abi}. La APK no podrá iniciar LibGDX.")
-            }
+            def nativeFiles = fileTree("$buildDir/jniLibs/${abi}").matching { include '*.so' }.files
+            if (nativeFiles.isEmpty()) throw new GradleException("No se copiaron bibliotecas nativas para ${abi}.")
+            if (!nativeFiles.any { it.name == 'libgdx.so' }) throw new GradleException("Falta libgdx.so para ${abi}.")
             println "Bibliotecas nativas ${abi}: " + nativeFiles.collect { it.name }.sort().join(', ')
         }
     }
@@ -67,7 +55,8 @@ tasks.register('copyAndroidNatives') {
 
 tasks.register('installLauncherIcon') {
     def encodedIcon = file('src/main/assets/icon/ic_launcher.jpg.base64')
-    def outputIcon = file("$buildDir/generated/res/launcher/drawable/ic_launcher.jpg")
+    // Use a distinct resource name: the source tree already contains a vector named ic_launcher.
+    def outputIcon = file("$buildDir/generated/res/launcher/drawable/ic_launcher_generated.jpg")
     inputs.file(encodedIcon)
     outputs.file(outputIcon)
     doLast {
