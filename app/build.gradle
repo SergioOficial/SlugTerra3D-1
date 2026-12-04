@@ -11,6 +11,7 @@ android {
         versionName '1.3.0'
     }
     sourceSets.main.jniLibs.srcDirs = ["$buildDir/jniLibs"]
+    sourceSets.main.res.srcDir("$buildDir/generated/res/launcher")
 }
 
 configurations { natives }
@@ -64,6 +65,20 @@ tasks.register('copyAndroidNatives') {
     }
 }
 
+tasks.register('installLauncherIcon') {
+    def encodedIcon = file('src/main/assets/icon/ic_launcher.jpg.base64')
+    def outputIcon = file("$buildDir/generated/res/launcher/drawable/ic_launcher.jpg")
+    inputs.file(encodedIcon)
+    outputs.file(outputIcon)
+    doLast {
+        if (!encodedIcon.exists()) throw new GradleException("Falta la imagen del icono de SlugTerra")
+        outputIcon.parentFile.mkdirs()
+        outputIcon.bytes = java.util.Base64.decoder.decode(encodedIcon.text.trim())
+        if (outputIcon.length() < 1000) throw new GradleException("El icono generado está incompleto")
+    }
+}
+
 tasks.named('preBuild').configure {
     dependsOn tasks.named('copyAndroidNatives')
+    dependsOn tasks.named('installLauncherIcon')
 }
