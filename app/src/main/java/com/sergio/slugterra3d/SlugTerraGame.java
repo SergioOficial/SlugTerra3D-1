@@ -187,10 +187,10 @@ public class SlugTerraGame extends ApplicationAdapter {
                         else if(ny>.27f) joinLan();
                         else screen=0;
                     } else if(screen==6) {
-                        if(ny<.16f) screen=0;
+                        if(ny<.035f) screen=0;
                         else {
                             int col=nx<.5f?0:1;
-                            int row=MathUtils.clamp((int)((.78f-ny)/.12f),0,4);
+                            int row=MathUtils.clamp((int)((.52f-ny)/.105f),0,4);
                             int chosen=row*2+col+1;
                             if(chosen<=unlockedLevel) { storyLevel=chosen;menu=false;paused=false;inventory=false;health=100;px=0;pz=7;yaw=0;pitch=0; }
                         }
