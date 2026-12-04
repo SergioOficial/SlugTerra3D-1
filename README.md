@@ -12,6 +12,8 @@
 
 [Ver todas las versiones](https://github.com/SergioOficial/SlugTerra3D-1/releases)
 
+[![JUGAR EN EL NAVEGADOR](https://img.shields.io/badge/WEB-JUGAR%20SIN%20INSTALAR-16b9c7?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sergiooficial.github.io/SlugTerra3D-1/)
+
 </div>
 
 ---
@@ -34,6 +36,14 @@ SlugTerra 3D es una aventura de exploración y acción en un mundo subterráneo.
 - **Multijugador LAN:** conexión directa entre teléfonos de la misma red Wi-Fi.
 
 > Los personajes y babosas de esta fase utilizan modelos 3D procedurales creados para el proyecto. Los modelos y animaciones de alta fidelidad a la serie se incorporarán como recursos 3D propios en una fase posterior.
+
+## 🌐 Probar antes de instalar
+
+Abre la **[vista previa web de SlugTerra 3D](https://sergiooficial.github.io/SlugTerra3D-1/)** para probar el movimiento, la cámara, las babosas y los tres diseños de lanzador directamente desde el navegador, sin instalar el APK.
+
+- PC: WASD o flechas para moverte, ratón para girar la cámara, Espacio para saltar, F para disparar y E para capturar.
+- Móvil: joystick táctil y botones de acción en pantalla.
+- Esta página es una versión de prueba web independiente para detectar problemas de controles y presentación. No ejecuta el APK ni sustituye una prueba real en Android; las funciones nativas como el multijugador LAN y el guardado Android se validan en el dispositivo.
 
 ## 📲 Descargar e instalar en Android
 
