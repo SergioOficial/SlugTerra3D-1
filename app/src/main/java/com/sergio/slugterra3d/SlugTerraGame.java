@@ -209,7 +209,7 @@ public class SlugTerraGame extends ApplicationAdapter {
                 if(nx>.88f && ny>.84f) { paused=true;pausePage=0;return true; }
                 if(inventory) { if(ny<.30f || nx>.82f) inventory=false; return true; }
                 if(nx<.30f && ny<.55f) { moving=true;movePointer=pointer;moveOriginX=moveX=x;moveOriginY=moveY=sy;return true; }
-                if(nx>.72f && ny<.32f) { shootSlug();return true; }
+                if(nx>.70f && ny<.34f) { shootSlug();return true; }
                 if(nx>.72f && ny<.50f) { captureSlug();return true; }
                 if(nx>.72f && ny<.68f) { jumpTime=.55f;return true; }
                 if(nx<.18f && ny>.78f) { inventory=true;return true; }
@@ -526,8 +526,10 @@ public class SlugTerraGame extends ApplicationAdapter {
         }
         useAmmo(kind);
         float rad=yaw*MathUtils.degreesToRadians;
-        Vector3 dir=new Vector3(-MathUtils.sin(rad),.03f,-MathUtils.cos(rad)).nor();
-        Vector3 start=new Vector3(px,1.15f,pz).add(dir.cpy().scl(1.0f));
+        float pitchRad=pitch*MathUtils.degreesToRadians;
+        Vector3 dir=new Vector3(-MathUtils.sin(rad)*MathUtils.cos(pitchRad),MathUtils.sin(pitchRad),-MathUtils.cos(rad)*MathUtils.cos(pitchRad)).nor();
+        Vector3 right=dir.cpy().crs(Vector3.Y).nor();
+        Vector3 start=camera.position.cpy().mulAdd(dir,.85f).mulAdd(right,.20f);
         Projectile p=new Projectile(start.x,start.y,start.z,dir.scl(19f),kind,projectileModels[kind]);
         projectiles.add(p);
         fireCooldown=selectedWeapon==1?.22f:(selectedWeapon==2?.62f:.42f);
@@ -579,11 +581,11 @@ public class SlugTerraGame extends ApplicationAdapter {
         px=MathUtils.clamp(px,-55,55);pz=MathUtils.clamp(pz,-55,55);
         if(jumpTime>0)jumpTime=Math.max(0,jumpTime-dt);
 
-        Vector3 lookDir=new Vector3(-MathUtils.sin(rad),0,-MathUtils.cos(rad)).nor();
-        Vector3 target=new Vector3(px,1.15f+(jumpTime>0?.5f:0)+pitch*.055f,pz);
-        Vector3 desired=target.cpy().sub(lookDir.cpy().scl(5.6f)).add(0,2.8f,0);
-        camera.position.lerp(desired,Math.min(1,dt*6f));
-        camera.direction.set(target.cpy().sub(camera.position).nor());
+        float pitchRad=pitch*MathUtils.degreesToRadians;
+        Vector3 eye=new Vector3(px,1.62f+(jumpTime>0?.45f:0),pz);
+        Vector3 firstPersonDirection=new Vector3(-MathUtils.sin(rad)*MathUtils.cos(pitchRad),MathUtils.sin(pitchRad),-MathUtils.cos(rad)*MathUtils.cos(pitchRad)).nor();
+        camera.position.set(eye);
+        camera.direction.set(firstPersonDirection);
         camera.up.set(Vector3.Y);camera.update();
 
         for(Projectile p:projectiles) {
@@ -610,7 +612,6 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(!menu) {
             models.begin(camera);
             for(ModelInstance i:world)models.render(i,environment);
-            renderHero(walkTime);
             for(Slug s:slugs)renderSlug(s,dt);
             for(Projectile p:projectiles) {
                 float morph=MathUtils.clamp(p.life/.28f,.08f,1f);
@@ -636,15 +637,15 @@ public class SlugTerraGame extends ApplicationAdapter {
         float w=Gdx.graphics.getWidth(),h=Gdx.graphics.getHeight();
         batch.begin();
         if(menu) {
-            drawText("SLUGTERRA 3D",w*.37f,h*.84f,2.8f,new Color(.56f,1f,.82f,1));
+            drawText("SLUGTERRA 3D",w*.37f,h*.87f,2.8f,new Color(.56f,1f,.82f,1));
             if(screen==0) {
-                drawText("ELIGE TU EQUIPO · PREPARA TU LANZADOR",w*.30f,h*.75f,1.05f,Color.WHITE);
-                drawText("CONTINUAR AVENTURA",w*.40f,h*.56f,1.35f,Color.WHITE);
-                drawText("PERSONAJES",w*.43f,h*.46f,1.2f,Color.WHITE);
-                drawText("ARSENAL",w*.45f,h*.36f,1.2f,Color.WHITE);
-                drawText("COLECCIÓN DE BABOSAS",w*.39f,h*.26f,1.2f,Color.WHITE);
-                drawText("MULTIJUGADOR LAN",w*.41f,h*.16f,1.1f,Color.WHITE);
-                drawText("CRÉDITOS",w*.45f,h*.07f,1.0f,Color.WHITE);
+                drawText("EXPLORA · CAPTURA · COMBATE",w*.36f,h*.77f,1.0f,new Color(.66f,.88f,1f,1));
+                drawText("▶  MODO HISTORIA",w*.41f,h*.62f,1.35f,Color.WHITE);
+                drawText("PERSONAJES",w*.43f,h*.49f,1.15f,Color.WHITE);
+                drawText("ARSENAL",w*.45f,h*.39f,1.15f,Color.WHITE);
+                drawText("COLECCIÓN",w*.43f,h*.29f,1.15f,Color.WHITE);
+                drawText("MULTIJUGADOR LAN",w*.40f,h*.19f,1.0f,Color.WHITE);
+                drawText("CRÉDITOS",w*.45f,h*.09f,.95f,Color.WHITE);
             } else if(screen==1) {
                 drawText("SELECCIONA TU EXPLORADOR",w*.34f,h*.68f,1.5f,Color.WHITE);
                 for(int i=0;i<5;i++) {
@@ -728,7 +729,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             float kdx=knobX-baseX,kdy=knobY-baseY,kd=(float)Math.sqrt(kdx*kdx+kdy*kdy);
             if(kd>JOYSTICK_RADIUS){knobX=baseX+kdx*JOYSTICK_RADIUS/kd;knobY=baseY+kdy*JOYSTICK_RADIUS/kd;}
             shapes.setColor(.15f,.90f,.83f,.78f);shapes.circle(knobX,knobY,25);
-            shapes.setColor(.15f,.15f,.19f,.55f);shapes.circle(w*.87f,h*.19f,39);
+            shapes.setColor(.15f,.15f,.19f,.55f);
             shapes.circle(w*.87f,h*.39f,34);shapes.circle(w*.87f,h*.59f,34);
             shapes.setColor(.35f,.85f,.78f,.35f);shapes.rect(w*.035f,h*.83f,w*.12f,h*.07f);
             shapes.setColor(.04f,.08f,.12f,.82f);shapes.circle(w*.94f,h*.91f,31);
@@ -738,7 +739,6 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(!menu && !paused) {
             batch.begin();
             drawText("MOCHILA",w*.045f,h*.87f,.75f,Color.WHITE);
-            drawText("DISPARAR",w*.82f,h*.17f,.75f,Color.WHITE);
             drawText("CAPTURAR",w*.81f,h*.38f,.72f,Color.WHITE);
             drawText("SALTAR",w*.83f,h*.59f,.72f,Color.WHITE);
             batch.end();
