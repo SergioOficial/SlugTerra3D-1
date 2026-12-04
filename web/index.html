@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#07121c">
+  <meta name="description" content="Prueba SlugTerra 3D directamente en tu navegador.">
+  <title>SlugTerra 3D · Vista previa web</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <div><span class="eyebrow">SERGIOOFICIAL PRESENTA</span><h1>SLUGTERRA <b>3D</b></h1></div>
+      <div class="status"><i></i> VISTA PREVIA WEB</div>
+    </header>
+    <section id="viewport" aria-label="Vista 3D del juego">
+      <canvas id="game"></canvas>
+      <div id="loading" class="overlay"><div class="loader"></div><strong>Preparando el mundo subterráneo…</strong><small id="load-detail">Iniciando gráficos 3D</small></div>
+      <section id="menu" class="panel">
+        <div class="panel-kicker">AVENTURA DE ACCIÓN 3D</div>
+        <h2 id="menu-title">EL MUNDO<br><em>SUBTERRÁNEO</em></h2>
+        <p id="menu-copy">Explora, captura babosas y prueba tus lanzadores.</p>
+        <div id="menu-actions">
+          <button data-action="play" class="primary">JUGAR <span>▶</span></button>
+          <button data-action="heroes">ELEGIR EXPLORADOR</button>
+          <button data-action="weapons">ARSENAL</button>
+          <button data-action="slugs">COLECCIÓN DE BABOSAS</button>
+        </div>
+        <div id="menu-footer">PREVISUALIZACIÓN INTERACTIVA · NO ES LA APK</div>
+      </section>
+      <div id="hud" class="hud hidden">
+        <div class="hud-left"><span class="pill">♥ <b id="health">100</b></span><span class="pill">BABOSAS <b id="ammo">8</b></span></div>
+        <div class="hud-right"><button data-action="inventory">MOCHILA</button><button data-action="menu">MENÚ</button></div>
+        <div class="crosshair">＋</div>
+        <div class="hint" id="hint">WASD mover · ratón girar · espacio saltar · F disparar</div>
+      </div>
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="stick" class="stick"><div id="stick-knob"></div></div>
+        <div class="touch-actions"><button data-action="jump">↑</button><button data-action="capture">CAPTURAR</button><button data-action="shoot" class="shoot">DISPARAR</button></div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </section>
+    <footer class="bottom">
+      <span>SlugTerra 3D · Web Preview</span>
+      <span id="quality">Comprobando navegador…</span>
+      <a href="https://github.com/SergioOficial/SlugTerra3D-1" target="_blank" rel="noreferrer">CÓDIGO FUENTE ↗</a>
+    </footer>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
