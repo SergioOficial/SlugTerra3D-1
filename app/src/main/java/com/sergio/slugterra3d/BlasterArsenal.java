@@ -167,7 +167,7 @@ public final class BlasterArsenal {
         Vector3 up=camera.up.cpy().nor();
         Vector3 right=forward.cpy().crs(up).nor();
         up=right.cpy().crs(forward).nor();
-        Quaternion rotation=new Quaternion().setFromAxes(
+        Quaternion rotation=new Quaternion().setFromAxes(true,
             right.x,up.x,-forward.x,
             right.y,up.y,-forward.y,
             right.z,up.z,-forward.z,true);
