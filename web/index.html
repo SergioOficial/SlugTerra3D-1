@@ -50,6 +50,12 @@
       <a href="https://github.com/SergioOficial/SlugTerra3D-1" target="_blank" rel="noreferrer">CÓDIGO FUENTE ↗</a>
     </footer>
   </main>
-  <script type="module" src="./game.js"></script>
+  <script type="module">
+    import('./game.js').catch(error => {
+      const overlay = document.querySelector('#loading');
+      overlay.innerHTML = '<strong>No se pudo iniciar la vista 3D</strong><small>Comprueba tu conexión e inténtalo de nuevo. El motor gráfico se carga desde un CDN.</small>';
+      console.error(error);
+    });
+  </script>
 </body>
 </html>
