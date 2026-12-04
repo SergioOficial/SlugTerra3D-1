@@ -6,7 +6,7 @@
 
 **Aventura de acción 3D para Android · Cámara en tercera persona · Pantalla horizontal**
 
-> **Motor:** LibGDX · **App:** Android nativa · **Godot:** no se utiliza para compilar.
+> **Motor:** LibGDX · **App:** Android nativa 
 
 [![DESCARGAR APK](https://img.shields.io/badge/ANDROID-DESCARGAR%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/android-latest/SlugTerra3D.apk)
 
