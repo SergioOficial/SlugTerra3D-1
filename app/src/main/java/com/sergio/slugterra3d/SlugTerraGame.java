@@ -379,6 +379,20 @@ public class SlugTerraGame extends ApplicationAdapter {
     private void setLimb(ModelInstance part,float pivotX,float pivotY,float pivotZ,float sx,float sy,float sz,float yawDeg,float swingDeg) {
         part.transform.idt().translate(pivotX,pivotY,pivotZ).rotate(Vector3.Y,yawDeg).rotate(Vector3.X,swingDeg).translate(0,-.40f,0).scale(sx,sy,sz);
     }
+    private void setHeroPart(ModelInstance part,float rootX,float y,float rootZ,float localX,float localZ,float sx,float sy,float sz,float yawDeg,float rollDeg) {
+        float rad=yawDeg*MathUtils.degreesToRadians;
+        float c=MathUtils.cos(rad), sn=MathUtils.sin(rad);
+        float wx=rootX+localX*c+localZ*sn;
+        float wz=rootZ-localX*sn+localZ*c;
+        setPart(part,wx,y,wz,sx,sy,sz,yawDeg,rollDeg);
+    }
+    private void setHeroLimb(ModelInstance part,float rootX,float pivotY,float rootZ,float localX,float localZ,float sx,float sy,float sz,float yawDeg,float swingDeg) {
+        float rad=yawDeg*MathUtils.degreesToRadians;
+        float c=MathUtils.cos(rad), sn=MathUtils.sin(rad);
+        float wx=rootX+localX*c+localZ*sn;
+        float wz=rootZ-localX*sn+localZ*c;
+        setLimb(part,wx,pivotY,wz,sx,sy,sz,yawDeg,swingDeg);
+    }
     private void buildHeroRig() {
         heroRig=new CharacterRig();
         heroRig.torso=instance(heroTorsoModels[selectedHero]);heroRig.head=instance(headModel);heroRig.hair=instance(heroHairModels[selectedHero]);
@@ -391,29 +405,29 @@ public class SlugTerraGame extends ApplicationAdapter {
         heroRig.badge=instance(heroBadgeModels[selectedHero]);
     }
     private void renderHero(float time) {
-        float bob=Math.abs(MathUtils.sin(time*9f))*.07f;
+        float bob=walking?Math.abs(MathUtils.sin(time*9f))*.07f:0;
         float legSwing=walking?MathUtils.sin(time*9f)*(running?34f:25f):0;
         float armSwing=walking?MathUtils.sin(time*9f+MathUtils.PI)*(running?29f:21f):0;
-        float frontX=px, frontZ=pz;
+        float rootX=px, rootZ=pz;
         float bodyY=.96f+bob+(jumpTime>0?MathUtils.sin((.55f-jumpTime)/.55f*MathUtils.PI)*1.0f:0);
         float yawDeg=playerYaw;
-        setPart(heroRig.torso,frontX,bodyY,frontZ,.82f,1.05f,.48f,yawDeg,walking?MathUtils.clamp(gaitSide,-1f,1f)*-5f:0);
-        setPart(heroRig.head,frontX,bodyY+1.0f,frontZ,.55f,.61f,.54f,yawDeg,walking?-armSwing*.10f:0);
+        setHeroPart(heroRig.torso,rootX,bodyY,rootZ,0,0,.82f,1.05f,.48f,yawDeg,walking?MathUtils.clamp(gaitSide,-1f,1f)*-5f:0);
+        setHeroPart(heroRig.head,rootX,bodyY+1.0f,rootZ,0,0,.55f,.61f,.54f,yawDeg,walking?-armSwing*.10f:0);
         float hairW=selectedHero==1?.68f:(selectedHero==3?.55f:.59f);
         float hairH=selectedHero==4?.22f:.31f;
-        setPart(heroRig.hair,frontX,bodyY+1.28f,frontZ-.02f,hairW,hairH,.58f,yawDeg,0);
-        setPart(heroRig.eyeL,frontX-.16f,bodyY+1.02f,frontZ-.285f,.85f,.85f,.85f,yawDeg,0);
-        setPart(heroRig.eyeR,frontX+.16f,bodyY+1.02f,frontZ-.285f,.85f,.85f,.85f,yawDeg,0);
-        setPart(heroRig.pupilL,frontX-.16f,bodyY+1.02f,frontZ-.335f,1,1,1,yawDeg,0);
-        setPart(heroRig.pupilR,frontX+.16f,bodyY+1.02f,frontZ-.335f,1,1,1,yawDeg,0);
-        setPart(heroRig.badge,frontX,bodyY+.12f,frontZ-.30f,.85f,.85f,.85f,yawDeg,0);
-        setLimb(heroRig.leftArm,frontX-.43f,bodyY+.48f,frontZ,.25f,.76f,.28f,yawDeg,armSwing);
-        setLimb(heroRig.rightArm,frontX+.43f,bodyY+.48f,frontZ,.25f,.76f,.28f,yawDeg,-armSwing-8);
-        setLimb(heroRig.leftLeg,frontX-.22f,bodyY-.42f,frontZ,.31f,.82f,.34f,yawDeg,legSwing);
-        setLimb(heroRig.rightLeg,frontX+.22f,bodyY-.42f,frontZ,.31f,.82f,.34f,yawDeg,-legSwing);
-        setPart(heroRig.leftBoot,frontX-.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,legSwing*.55f);
-        setPart(heroRig.rightBoot,frontX+.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,-legSwing*.55f);
-        setPart(heroRig.belt,frontX,bodyY-.36f,frontZ,.86f,.16f,.52f,yawDeg,0);
+        setHeroPart(heroRig.hair,rootX,bodyY+1.28f,rootZ,0,-.02f,hairW,hairH,.58f,yawDeg,0);
+        setHeroPart(heroRig.eyeL,rootX,bodyY+1.02f,rootZ,-.16f,-.285f,.85f,.85f,.85f,yawDeg,0);
+        setHeroPart(heroRig.eyeR,rootX,bodyY+1.02f,rootZ,.16f,-.285f,.85f,.85f,.85f,yawDeg,0);
+        setHeroPart(heroRig.pupilL,rootX,bodyY+1.02f,rootZ,-.16f,-.335f,1,1,1,yawDeg,0);
+        setHeroPart(heroRig.pupilR,rootX,bodyY+1.02f,rootZ,.16f,-.335f,1,1,1,yawDeg,0);
+        setHeroPart(heroRig.badge,rootX,bodyY+.12f,rootZ,0,-.30f,.85f,.85f,.85f,yawDeg,0);
+        setHeroLimb(heroRig.leftArm,rootX,bodyY+.48f,rootZ,-.43f,0,.25f,.76f,.28f,yawDeg,armSwing);
+        setHeroLimb(heroRig.rightArm,rootX,bodyY+.48f,rootZ,.43f,0,.25f,.76f,.28f,yawDeg,-armSwing-8);
+        setHeroLimb(heroRig.leftLeg,rootX,bodyY-.42f,rootZ,-.22f,0,.31f,.82f,.34f,yawDeg,legSwing);
+        setHeroLimb(heroRig.rightLeg,rootX,bodyY-.42f,rootZ,.22f,0,.31f,.82f,.34f,yawDeg,-legSwing);
+        setHeroPart(heroRig.leftBoot,rootX,bodyY-1.22f,rootZ,-.22f,-.10f,.38f,.22f,.55f,yawDeg,legSwing*.55f);
+        setHeroPart(heroRig.rightBoot,rootX,bodyY-1.22f,rootZ,.22f,-.10f,.38f,.22f,.55f,yawDeg,-legSwing*.55f);
+        setHeroPart(heroRig.belt,rootX,bodyY-.36f,rootZ,0,0,.86f,.16f,.52f,yawDeg,0);
         models.render(heroRig.torso,environment);
         models.render(heroRig.head,environment);models.render(heroRig.hair,environment);
         models.render(heroRig.eyeL,environment);models.render(heroRig.eyeR,environment);
