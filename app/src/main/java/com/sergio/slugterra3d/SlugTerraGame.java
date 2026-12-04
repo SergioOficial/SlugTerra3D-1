@@ -18,6 +18,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -37,6 +39,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     private final Array<Model> owned = new Array<>();
     private final Array<Texture> ownedTextures = new Array<>();
     private Texture surfaceTexture, barkTexture;
+    private final java.util.Map<String,Texture> customTextures = new java.util.HashMap<>();
     private final Array<ModelInstance> world = new Array<>();
     private final Array<Slug> slugs = new Array<>();
     private final Array<Projectile> projectiles = new Array<>();
@@ -48,9 +51,10 @@ public class SlugTerraGame extends ApplicationAdapter {
     private float yaw = 0, pitch = 0, health = 100;
     private float px = 0, pz = 7, speed = 5.2f;
     private float moveX, moveY, moveOriginX, moveOriginY, lookX, lookY, walkTime = 0, jumpTime = 0, fireCooldown = 0;
+    private float playerYaw = 0, gaitSide = 0;
     private int movePointer = -1, lookPointer = -1;
     private static final float JOYSTICK_RADIUS = 72f;
-    private boolean moving, looking, menu = true, inventory = false, running = false;
+    private boolean moving, walking, looking, menu = true, inventory = false, running = false;
     private int screen = 0; // 0 menu, 1 heroes, 2 armory, 3 collection, 4 credits, 5 LAN
     private int selectedHero = 0, selectedWeapon = 0, selectedSlug = 0;
     private int fire = 8, water = 5, energy = 3, captured = 0, quest = 0;
@@ -125,6 +129,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         font.getData().setScale(1.0f);
         surfaceTexture = makePatternTexture(new Color(.42f,.48f,.40f,1),new Color(.72f,.76f,.63f,1),731);
         barkTexture = makePatternTexture(new Color(.25f,.13f,.075f,1),new Color(.48f,.29f,.14f,1),912);
+        loadTexturePack();
 
         environment = new Environment();
         environment.set(new ColorAttribute(ColorAttribute.AmbientLight,.67f,.70f,.73f,1));
@@ -241,26 +246,59 @@ public class SlugTerraGame extends ApplicationAdapter {
         texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
         ownedTextures.add(texture);return texture;
     }
+    private void loadTexturePack() {
+        try {
+            com.badlogic.gdx.files.FileHandle manifest=Gdx.files.internal("textures/texture-pack.json");
+            if(!manifest.exists()) return;
+            JsonValue root=new JsonReader().parse(manifest);
+            JsonValue entries=root.get("textures");
+            if(entries==null) return;
+            for(JsonValue entry=entries.child;entry!=null;entry=entry.next) {
+                String key=entry.name;
+                String relative=entry.asString();
+                com.badlogic.gdx.files.FileHandle image=Gdx.files.internal("textures/"+relative);
+                if(!image.exists()) {
+                    Gdx.app.log("SlugTerra textures","Pendiente: "+image.path());
+                    continue;
+                }
+                Texture texture=new Texture(image);
+                texture.setFilter(Texture.TextureFilter.MipMapLinearLinear,Texture.TextureFilter.Linear);
+                texture.setWrap(Texture.TextureWrap.Repeat,Texture.TextureWrap.Repeat);
+                customTextures.put(key,texture);
+                ownedTextures.add(texture);
+                Gdx.app.log("SlugTerra textures","Cargada "+key+" <- "+relative);
+            }
+        } catch(Throwable error) {
+            Gdx.app.error("SlugTerra textures","No se pudo leer texture-pack.json; se usarán materiales integrados",error);
+        }
+    }
     private Material material(Color c,boolean glow,boolean bark) {
-        Texture texture=bark?barkTexture:surfaceTexture;
+        return material(c,glow,bark,null);
+    }
+    private Material material(Color c,boolean glow,boolean bark,String textureKey) {
+        Texture texture=textureKey==null?null:customTextures.get(textureKey);
+        if(texture==null) texture=bark?barkTexture:surfaceTexture;
         Material m=texture==null?new Material():new Material(TextureAttribute.createDiffuse(texture));
         m.set(ColorAttribute.createDiffuse(c));
         if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.35f)));
         return m;
     }
-    private Model makeBox(float w,float h,float d,Color c,boolean glow) {
-        Material m=material(c,glow,false);
+    private Model makeBox(float w,float h,float d,Color c,boolean glow) { return makeBox(w,h,d,c,glow,null); }
+    private Model makeBox(float w,float h,float d,Color c,boolean glow,String textureKey) {
+        Material m=material(c,glow,false,textureKey);
         if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.35f)));
-        Model model=builder.createBox(w,h,d,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+        Model model=builder.createBox(w,h,d,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal|VertexAttributes.Usage.TextureCoordinates);
         owned.add(model);return model;
     }
-    private Model makeSphere(float w,float h,float d,Color c,boolean glow) {
-        Material m=material(c,glow,false);
-        Model model=builder.createSphere(w,h,d,20,16,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+    private Model makeSphere(float w,float h,float d,Color c,boolean glow) { return makeSphere(w,h,d,c,glow,null); }
+    private Model makeSphere(float w,float h,float d,Color c,boolean glow,String textureKey) {
+        Material m=material(c,glow,false,textureKey);
+        Model model=builder.createSphere(w,h,d,24,20,m,VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal|VertexAttributes.Usage.TextureCoordinates);
         owned.add(model);return model;
     }
-    private Model makeCylinder(float w,float h,float d,Color c) {
-        Model model=builder.createCylinder(w,h,d,24,material(c,false,true),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal);
+    private Model makeCylinder(float w,float h,float d,Color c) { return makeCylinder(w,h,d,c,null); }
+    private Model makeCylinder(float w,float h,float d,Color c,String textureKey) {
+        Model model=builder.createCylinder(w,h,d,24,material(c,false,true,textureKey),VertexAttributes.Usage.Position|VertexAttributes.Usage.Normal|VertexAttributes.Usage.TextureCoordinates);
         owned.add(model);return model;
     }
     private void addWorld(Model m,float x,float y,float z) {
@@ -268,7 +306,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
     private void buildAssets() {
         torsoModel=makeSphere(.82f,1.05f,.58f,Color.WHITE,false);
-        headModel=makeSphere(.66f,.72f,.62f,new Color(.88f,.66f,.49f,1),false);
+        headModel=makeSphere(.66f,.72f,.62f,new Color(.88f,.66f,.49f,1),false,"hero_face");
         hairModel=makeSphere(.72f,.40f,.68f,new Color(.20f,.10f,.06f,1),false);
         armModel=makeSphere(.30f,.82f,.34f,Color.WHITE,false);
         legModel=makeSphere(.35f,.88f,.38f,new Color(.14f,.17f,.22f,1),false);
@@ -278,22 +316,26 @@ public class SlugTerraGame extends ApplicationAdapter {
         heroEyeModel=makeSphere(.14f,.16f,.08f,Color.WHITE,false);
         heroPupilModel=makeSphere(.065f,.085f,.045f,new Color(.025f,.035f,.05f,1),false);
         Color[] hairColors={new Color(.25f,.12f,.07f,1),new Color(.12f,.08f,.10f,1),new Color(.18f,.13f,.09f,1),new Color(.54f,.34f,.12f,1),new Color(.10f,.08f,.08f,1)};
+        String[] heroIds={"eli","trixie","kord","pronto","junjie"};
         for(int i=0;i<5;i++) {
-            heroTorsoModels[i]=makeSphere(.84f,1.08f,.60f,heroColors[i],false);
-            heroArmModels[i]=makeSphere(.30f,.82f,.34f,heroColors[i],false);
-            heroHairModels[i]=makeSphere(.72f,.40f,.68f,hairColors[i],false);
+            String prefix="hero_"+heroIds[i]+"_";
+            heroTorsoModels[i]=makeSphere(.84f,1.08f,.60f,heroColors[i],false,prefix+"body");
+            heroArmModels[i]=makeSphere(.30f,.82f,.34f,heroColors[i],false,prefix+"arms");
+            heroHairModels[i]=makeSphere(.72f,.40f,.68f,hairColors[i],false,prefix+"hair");
             heroBadgeModels[i]=makeSphere(.22f,.22f,.09f,i==0?new Color(.98f,.76f,.20f,1):heroColors[i].cpy().lerp(Color.WHITE,.35f),true);
         }
 
         slugBodyModels=new Model[slugNames.length];slugHeadModels=new Model[slugNames.length];slugEyeModels=new Model[slugNames.length];slugPupilModels=new Model[slugNames.length];slugTailModels=new Model[slugNames.length];slugAntennaModels=new Model[slugNames.length];
         slugMouthModel=makeSphere(.18f,.055f,.055f,new Color(.16f,.035f,.035f,1),false);
         slugCheekModel=makeSphere(.12f,.085f,.06f,new Color(1f,.48f,.48f,1),false);
+        String[] slugIds={"burpy","frostcrawler","joules","hoverbug","boondoc","arachnet","negashade","enigmo","flaringo"};
         for(int i=0;i<slugNames.length;i++) {
-            slugBodyModels[i]=makeSphere(1.05f,.66f,.72f,slugColors[i],true);
-            slugHeadModels[i]=makeSphere(.68f,.60f,.66f,slugColors[i].cpy().lerp(Color.WHITE,.12f),true);
+            String prefix="slug_"+slugIds[i]+"_";
+            slugBodyModels[i]=makeSphere(1.05f,.66f,.72f,slugColors[i],true,prefix+"body");
+            slugHeadModels[i]=makeSphere(.68f,.60f,.66f,slugColors[i].cpy().lerp(Color.WHITE,.12f),true,prefix+"head");
             slugEyeModels[i]=makeSphere(.18f,.20f,.14f,Color.WHITE,false);
             slugPupilModels[i]=makeSphere(.08f,.10f,.07f,new Color(.04f,.05f,.08f,1),false);
-            slugTailModels[i]=makeSphere(.72f,.24f,.32f,slugColors[i].cpy().mul(.78f),true);
+            slugTailModels[i]=makeSphere(.72f,.24f,.32f,slugColors[i].cpy().mul(.78f),true,prefix+"tail");
             slugAntennaModels[i]=makeSphere(.16f,.42f,.16f,slugColors[i].cpy().lerp(Color.WHITE,.28f),true);
         }
         projectileModels=new Model[slugNames.length];
@@ -302,13 +344,13 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
 
     private void buildWorld() {
-        addWorld(makeBox(120,1,120,new Color(.13f,.24f,.19f,1),false),0,-.55f,0);
+        addWorld(makeBox(120,1,120,new Color(.13f,.24f,.19f,1),false,"world_ground"),0,-.55f,0);
         addWorld(makeBox(120,1,120,new Color(.035f,.075f,.11f,1),false),0,35,0);
-        Model trunk=makeCylinder(.58f,5.2f,.58f,new Color(.29f,.17f,.10f,1));
+        Model trunk=makeCylinder(.58f,5.2f,.58f,new Color(.29f,.17f,.10f,1),"world_bark");
         Model[] crowns={
-            makeSphere(3.2f,3.6f,3.1f,new Color(.08f,.31f,.22f,1),false),
-            makeSphere(2.8f,3.1f,2.9f,new Color(.12f,.39f,.26f,1),false),
-            makeSphere(2.4f,2.7f,2.5f,new Color(.15f,.34f,.25f,1),false)
+            makeSphere(3.2f,3.6f,3.1f,new Color(.08f,.31f,.22f,1),false,"world_leaves"),
+            makeSphere(2.8f,3.1f,2.9f,new Color(.12f,.39f,.26f,1),false,"world_leaves"),
+            makeSphere(2.4f,2.7f,2.5f,new Color(.15f,.34f,.25f,1),false,"world_leaves")
         };
         for(int i=0;i<68;i++) {
             float x=MathUtils.random(-52,52),z=MathUtils.random(-52,52);
@@ -316,8 +358,8 @@ public class SlugTerraGame extends ApplicationAdapter {
             addWorld(trunk,x,2.2f,z);
             addWorld(crowns[i%3],x,5.6f,z);
         }
-        Model crystal=makeSphere(.45f,1.25f,.45f,new Color(.10f,.75f,.88f,1),true);
-        Model crystal2=makeSphere(.30f,.82f,.30f,new Color(.68f,.28f,1,1),true);
+        Model crystal=makeSphere(.45f,1.25f,.45f,new Color(.10f,.75f,.88f,1),true,"world_crystal_blue");
+        Model crystal2=makeSphere(.30f,.82f,.30f,new Color(.68f,.28f,1,1),true,"world_crystal_purple");
         for(int i=0;i<70;i++) {
             float x=MathUtils.random(-48,48),z=MathUtils.random(-48,48);
             addWorld(i%2==0?crystal:crystal2,x,.40f,z);
@@ -334,6 +376,9 @@ public class SlugTerraGame extends ApplicationAdapter {
     private void setPart(ModelInstance part,float x,float y,float z,float sx,float sy,float sz,float yawDeg,float rollDeg) {
         part.transform.idt().translate(x,y,z).rotate(Vector3.Y,yawDeg).rotate(Vector3.Z,rollDeg).scale(sx,sy,sz);
     }
+    private void setLimb(ModelInstance part,float pivotX,float pivotY,float pivotZ,float sx,float sy,float sz,float yawDeg,float swingDeg) {
+        part.transform.idt().translate(pivotX,pivotY,pivotZ).rotate(Vector3.Y,yawDeg).rotate(Vector3.X,swingDeg).translate(0,-.40f,0).scale(sx,sy,sz);
+    }
     private void buildHeroRig() {
         heroRig=new CharacterRig();
         heroRig.torso=instance(heroTorsoModels[selectedHero]);heroRig.head=instance(headModel);heroRig.hair=instance(heroHairModels[selectedHero]);
@@ -347,13 +392,13 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
     private void renderHero(float time) {
         float bob=Math.abs(MathUtils.sin(time*9f))*.07f;
-        float legSwing=moving?MathUtils.sin(time*9f)*24f:0;
-        float armSwing=moving?MathUtils.sin(time*9f+MathUtils.PI)*18f:0;
+        float legSwing=walking?MathUtils.sin(time*9f)*(running?34f:25f):0;
+        float armSwing=walking?MathUtils.sin(time*9f+MathUtils.PI)*(running?29f:21f):0;
         float frontX=px, frontZ=pz;
         float bodyY=.96f+bob+(jumpTime>0?MathUtils.sin((.55f-jumpTime)/.55f*MathUtils.PI)*1.0f:0);
-        float yawDeg=yaw;
-        setPart(heroRig.torso,frontX,bodyY,frontZ,.82f,1.05f,.48f,yawDeg,0);
-        setPart(heroRig.head,frontX,bodyY+1.0f,frontZ,.55f,.61f,.54f,yawDeg,0);
+        float yawDeg=playerYaw;
+        setPart(heroRig.torso,frontX,bodyY,frontZ,.82f,1.05f,.48f,yawDeg,walking?MathUtils.clamp(gaitSide,-1f,1f)*-5f:0);
+        setPart(heroRig.head,frontX,bodyY+1.0f,frontZ,.55f,.61f,.54f,yawDeg,walking?-armSwing*.10f:0);
         float hairW=selectedHero==1?.68f:(selectedHero==3?.55f:.59f);
         float hairH=selectedHero==4?.22f:.31f;
         setPart(heroRig.hair,frontX,bodyY+1.28f,frontZ-.02f,hairW,hairH,.58f,yawDeg,0);
@@ -362,12 +407,12 @@ public class SlugTerraGame extends ApplicationAdapter {
         setPart(heroRig.pupilL,frontX-.16f,bodyY+1.02f,frontZ-.335f,1,1,1,yawDeg,0);
         setPart(heroRig.pupilR,frontX+.16f,bodyY+1.02f,frontZ-.335f,1,1,1,yawDeg,0);
         setPart(heroRig.badge,frontX,bodyY+.12f,frontZ-.30f,.85f,.85f,.85f,yawDeg,0);
-        setPart(heroRig.leftArm,frontX-.55f,bodyY+.08f,frontZ,.25f,.76f,.28f,yawDeg,armSwing);
-        setPart(heroRig.rightArm,frontX+.55f,bodyY+.08f,frontZ,.25f,.76f,.28f,yawDeg,-armSwing-18);
-        setPart(heroRig.leftLeg,frontX-.22f,bodyY-.80f,frontZ,.31f,.82f,.34f,yawDeg,legSwing);
-        setPart(heroRig.rightLeg,frontX+.22f,bodyY-.80f,frontZ,.31f,.82f,.34f,yawDeg,-legSwing);
-        setPart(heroRig.leftBoot,frontX-.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,legSwing);
-        setPart(heroRig.rightBoot,frontX+.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,-legSwing);
+        setLimb(heroRig.leftArm,frontX-.43f,bodyY+.48f,frontZ,.25f,.76f,.28f,yawDeg,armSwing);
+        setLimb(heroRig.rightArm,frontX+.43f,bodyY+.48f,frontZ,.25f,.76f,.28f,yawDeg,-armSwing-8);
+        setLimb(heroRig.leftLeg,frontX-.22f,bodyY-.42f,frontZ,.31f,.82f,.34f,yawDeg,legSwing);
+        setLimb(heroRig.rightLeg,frontX+.22f,bodyY-.42f,frontZ,.31f,.82f,.34f,yawDeg,-legSwing);
+        setPart(heroRig.leftBoot,frontX-.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,legSwing*.55f);
+        setPart(heroRig.rightBoot,frontX+.22f,bodyY-1.22f,frontZ-.10f,.38f,.22f,.55f,yawDeg,-legSwing*.55f);
         setPart(heroRig.belt,frontX,bodyY-.36f,frontZ,.86f,.16f,.52f,yawDeg,0);
         models.render(heroRig.torso,environment);
         models.render(heroRig.head,environment);models.render(heroRig.hair,environment);
@@ -486,9 +531,16 @@ public class SlugTerraGame extends ApplicationAdapter {
         float velocity=running?8.0f:speed;
         float dx=(-MathUtils.sin(rad)*forward+MathUtils.cos(rad)*side);
         float dz=(-MathUtils.cos(rad)*forward-MathUtils.sin(rad)*side);
+        float movementInput=Math.abs(forward)+Math.abs(side);
+        walking=movementInput>.05f;
+        gaitSide=walking?side:0;
+        if(walking) {
+            float desiredYaw=MathUtils.atan2(-dx,-dz)*MathUtils.radiansToDegrees;
+            playerYaw=MathUtils.lerpAngleDeg(playerYaw,desiredYaw,Math.min(1f,dt*11f));
+            walkTime+=dt*(running?1.45f:1f);
+        }
         px+=dx*velocity*dt;pz+=dz*velocity*dt;
         px=MathUtils.clamp(px,-55,55);pz=MathUtils.clamp(pz,-55,55);
-        if(Math.abs(forward)+Math.abs(side)>.05f)walkTime+=dt*(running?1.45f:1f);
         if(jumpTime>0)jumpTime=Math.max(0,jumpTime-dt);
 
         Vector3 lookDir=new Vector3(-MathUtils.sin(rad),0,-MathUtils.cos(rad)).nor();
