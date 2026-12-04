@@ -262,7 +262,7 @@ public class SlugTerraGame extends ApplicationAdapter {
                     continue;
                 }
                 Texture texture=new Texture(image);
-                texture.setFilter(Texture.TextureFilter.MipMapLinearLinear,Texture.TextureFilter.Linear);
+                texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
                 texture.setWrap(Texture.TextureWrap.Repeat,Texture.TextureWrap.Repeat);
                 customTextures.put(key,texture);
                 ownedTextures.add(texture);
@@ -279,7 +279,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         Texture texture=textureKey==null?null:customTextures.get(textureKey);
         if(texture==null) texture=bark?barkTexture:surfaceTexture;
         Material m=texture==null?new Material():new Material(TextureAttribute.createDiffuse(texture));
-        m.set(ColorAttribute.createDiffuse(c));
+        m.set(ColorAttribute.createDiffuse(textureKey!=null && texture!=null?Color.WHITE:c));
         if(glow)m.set(ColorAttribute.createEmissive(c.cpy().mul(.35f)));
         return m;
     }
