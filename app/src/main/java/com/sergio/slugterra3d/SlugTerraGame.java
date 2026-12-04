@@ -33,6 +33,7 @@ import java.util.Enumeration;
 
 public class SlugTerraGame extends ApplicationAdapter {
     private ModelBatch models;
+    private BlasterArsenal blasters;
     private ModelBuilder builder;
     private Environment environment;
     private PerspectiveCamera camera;
@@ -59,7 +60,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     private int selectedHero = 0, selectedWeapon = 0, selectedSlug = 0;
     private int fire = 8, water = 5, energy = 3, captured = 0, quest = 0;
     private final String[] heroNames = {"ELI SHANE", "TRIXIE STING", "KORD ZANE", "PRONTO", "JUNJIE"};
-    private final String[] weaponNames = {"LANZADOR SLUG", "LANZADOR RÁPIDO", "LANZADOR PESADO"};
+    private final String[] weaponNames = {"BLÁSTER CLÁSICO · NARANJA/AZUL", "BLÁSTER RÁPIDO · TURQUESA/VIOLETA", "BLÁSTER PESADO · NEGRO/ROJO"};
     private final String[] slugNames = {"BURPY · INFURNUS", "FROSTCRAWLER · HIELO", "JOULES · TAZERLING", "HOVERBUG · AIRE", "BOON DOC · CURACIÓN", "ARACHNET · TELARAÑA", "NEGASHADE · SOMBRA", "ENIGMO · ILUSIÓN", "FLARINGO · FUEGO"};
     private final Color[] heroColors = {
         new Color(0.88f,0.30f,0.13f,1), new Color(0.72f,0.25f,0.65f,1),
@@ -140,6 +141,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         camera.far=180;
 
         buildAssets();
+        blasters = new BlasterArsenal();
+        blasters.create();
         buildWorld();
         load();
         buildHeroRig();
@@ -601,6 +604,7 @@ public class SlugTerraGame extends ApplicationAdapter {
                 other.transform.setToTranslation(remoteX,.9f,remoteZ).rotate(Vector3.Y,remoteYaw);
                 models.render(other,environment);
             }
+            blasters.render(models,environment,camera,selectedWeapon);
             models.end();
         }
         drawHud();
@@ -760,6 +764,7 @@ public class SlugTerraGame extends ApplicationAdapter {
 
     @Override public void dispose() {
         stopLan();
+        if(blasters!=null)blasters.dispose();
         models.dispose();batch.dispose();shapes.dispose();font.dispose();
         if(fontGenerator!=null)fontGenerator.dispose();
         for(Model m:owned)m.dispose();
