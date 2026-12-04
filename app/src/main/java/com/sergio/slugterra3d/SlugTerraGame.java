@@ -55,8 +55,9 @@ public class SlugTerraGame extends ApplicationAdapter {
     private float playerYaw = 0, gaitSide = 0;
     private int movePointer = -1, lookPointer = -1;
     private static final float JOYSTICK_RADIUS = 72f;
-    private boolean moving, walking, looking, menu = true, inventory = false, running = false;
-    private int screen = 0; // 0 menu, 1 heroes, 2 armory, 3 collection, 4 credits, 5 LAN
+    private boolean moving, walking, looking, menu = true, inventory = false, running = false, paused = false;
+    private int storyLevel = 1, unlockedLevel = 1, pausePage = 0;
+    private int screen = 0; // 0 menu, 1 heroes, 2 armory, 3 collection, 4 credits, 5 LAN, 6 historia
     private int selectedHero = 0, selectedWeapon = 0, selectedSlug = 0;
     private int fire = 8, water = 5, energy = 3, captured = 0, quest = 0;
     private final String[] heroNames = {"ELI SHANE", "TRIXIE STING", "KORD ZANE", "PRONTO", "JUNJIE"};
@@ -155,7 +156,7 @@ public class SlugTerraGame extends ApplicationAdapter {
 
                 if(menu) {
                     if(screen==0) {
-                        if(ny>.49f) { menu=false; inventory=false; }
+                        if(ny>.49f) { screen=6; }
                         else if(ny>.39f) screen=1;
                         else if(ny>.29f) screen=2;
                         else if(ny>.19f) screen=3;
@@ -185,10 +186,27 @@ public class SlugTerraGame extends ApplicationAdapter {
                         if(ny>.50f) startLanHost();
                         else if(ny>.27f) joinLan();
                         else screen=0;
+                    } else if(screen==6) {
+                        if(ny<.16f) screen=0;
+                        else {
+                            int col=nx<.5f?0:1;
+                            int row=MathUtils.clamp((int)((.78f-ny)/.12f),0,4);
+                            int chosen=row*2+col+1;
+                            if(chosen<=unlockedLevel) { storyLevel=chosen;menu=false;paused=false;inventory=false;health=100;px=0;pz=7;yaw=0;pitch=0; }
+                        }
                     }
                     return true;
                 }
 
+                if(paused) {
+                    if(pausePage==0) {
+                        if(ny<.36f) { paused=false; }
+                        else if(ny<.53f) pausePage=1;
+                        else { paused=false;menu=true;screen=0;pausePage=0;save(); }
+                    } else { pausePage=0; }
+                    return true;
+                }
+                if(nx>.88f && ny>.84f) { paused=true;pausePage=0;return true; }
                 if(inventory) { if(ny<.30f || nx>.82f) inventory=false; return true; }
                 if(nx<.30f && ny<.55f) { moving=true;movePointer=pointer;moveOriginX=moveX=x;moveOriginY=moveY=sy;return true; }
                 if(nx>.72f && ny<.32f) { shootSlug();return true; }
@@ -216,7 +234,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             @Override public boolean keyDown(int key) {
                 if(key==Input.Keys.ESCAPE || key==Input.Keys.BACK) {
                     if(menu) { if(screen!=0)screen=0;else menu=false; }
-                    else menu=true;
+                    else { paused=!paused;pausePage=0; }
                     return true;
                 }
                 if(key==Input.Keys.SPACE) { jumpTime=.55f;return true; }
@@ -487,12 +505,13 @@ public class SlugTerraGame extends ApplicationAdapter {
         selectedHero=MathUtils.clamp(p.getInteger("hero",0),0,4);
         selectedWeapon=MathUtils.clamp(p.getInteger("weapon",0),0,2);
         selectedSlug=MathUtils.clamp(p.getInteger("slug",0),0,slugNames.length-1);
+        unlockedLevel=MathUtils.clamp(p.getInteger("unlockedLevel",1),1,10);
         px=p.getFloat("playerX",0);pz=p.getFloat("playerZ",7);
     }
     private void save() {
         Preferences p=Gdx.app.getPreferences("slugterra-profile");
         p.putInteger("fire",fire);p.putInteger("water",water);p.putInteger("energy",energy);
-        p.putInteger("captured",captured);p.putInteger("quest",quest);
+        p.putInteger("captured",captured);p.putInteger("quest",quest);p.putInteger("unlockedLevel",unlockedLevel);
         p.putInteger("hero",selectedHero);p.putInteger("weapon",selectedWeapon);p.putInteger("slug",selectedSlug);
         p.putFloat("playerX",px);p.putFloat("playerZ",pz);p.flush();
     }
@@ -528,7 +547,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
     private void update(float dt) {
         fireCooldown=Math.max(0,fireCooldown-dt);
-        if(menu)return;
+        if(menu || paused)return;
         float forward=0,side=0;
         if(moving) {
             float dx=moveX-moveOriginX;
@@ -655,13 +674,42 @@ public class SlugTerraGame extends ApplicationAdapter {
                 drawText("UNIRSE A UNA PARTIDA LAN",w*.34f,h*.39f,1.1f,Color.WHITE);
                 drawText(lanStatus,w*.30f,h*.25f,.85f,Color.CYAN);
                 drawText("VOLVER",w*.46f,h*.12f,1.1f,Color.WHITE);
+            } else if(screen==6) {
+                drawText("MODO HISTORIA · COMBATES POR NIVELES",w*.22f,h*.68f,1.25f,Color.WHITE);
+                drawText("ELIGE UN NIVEL DESBLOQUEADO",w*.32f,h*.58f,.9f,Color.CYAN);
+                for(int i=1;i<=10;i++) {
+                    int col=(i-1)%2,row=(i-1)/2;
+                    float x=w*(col==0?.28f:.58f), y=h*(.48f-row*.105f);
+                    boolean open=i<=unlockedLevel;
+                    drawText("NIVEL "+i+(open?" · JUGAR":" · BLOQUEADO"),x,y,.82f,open?Color.WHITE:Color.GRAY);
+                }
+                drawText("VOLVER",w*.46f,h*.10f,1.1f,Color.WHITE);
             }
         } else {
             drawText(heroNames[selectedHero],22,h-24,1.0f,Color.WHITE);
             drawText("VIDA "+(int)health+"   BABOSAS "+captured,22,h-52,.95f,new Color(.72f,1f,.91f,1));
             drawText("FUEGO "+fire+"   HIELO "+water+"   ENERGÍA "+energy,22,h-80,.9f,Color.WHITE);
             drawText(weaponNames[selectedWeapon],w*.42f,h-28,.85f,Color.WHITE);
+            if(storyLevel>0) drawText("HISTORIA · NIVEL "+storyLevel,w*.42f,h-58,.78f,Color.CYAN);
             if(lanRunning)drawText("LAN: "+lanStatus,22,h-108,.8f,Color.CYAN);
+            if(paused) {
+                batch.end();
+                shapes.begin(ShapeRenderer.ShapeType.Filled);
+                shapes.setColor(.015f,.035f,.06f,.88f);shapes.rect(w*.28f,h*.20f,w*.44f,h*.52f);
+                shapes.end();
+                batch.begin();
+                drawText(pausePage==0?"PARTIDA EN PAUSA":"AJUSTES",w*.43f,h*.66f,1.4f,Color.WHITE);
+                if(pausePage==0) {
+                    drawText("REANUDAR",w*.44f,h*.51f,1.1f,Color.CYAN);
+                    drawText("AJUSTES",w*.45f,h*.40f,1.0f,Color.WHITE);
+                    drawText("VOLVER AL MENÚ",w*.40f,h*.29f,1.0f,Color.WHITE);
+                } else {
+                    drawText("SONIDO · GRÁFICOS · TEXTURAS",w*.34f,h*.48f,.9f,Color.WHITE);
+                    drawText("VOLVER",w*.46f,h*.29f,1.0f,Color.CYAN);
+                }
+                batch.end();
+                return;
+            }
             if(inventory) {
                 drawText("MOCHILA / ALMACÉN",w*.40f,h*.82f,1.4f,Color.WHITE);
                 drawText("BABOSAS CAPTURADAS: "+captured,w*.38f,h*.67f,1.05f,Color.WHITE);
@@ -683,9 +731,11 @@ public class SlugTerraGame extends ApplicationAdapter {
             shapes.setColor(.15f,.15f,.19f,.55f);shapes.circle(w*.87f,h*.19f,39);
             shapes.circle(w*.87f,h*.39f,34);shapes.circle(w*.87f,h*.59f,34);
             shapes.setColor(.35f,.85f,.78f,.35f);shapes.rect(w*.035f,h*.83f,w*.12f,h*.07f);
+            shapes.setColor(.04f,.08f,.12f,.82f);shapes.circle(w*.94f,h*.91f,31);
+            shapes.setColor(.55f,1f,.91f,1);shapes.circle(w*.94f,h*.94f,3.5f);shapes.circle(w*.94f,h*.91f,3.5f);shapes.circle(w*.94f,h*.88f,3.5f);
         }
         shapes.end();
-        if(!menu) {
+        if(!menu && !paused) {
             batch.begin();
             drawText("MOCHILA",w*.045f,h*.87f,.75f,Color.WHITE);
             drawText("DISPARAR",w*.82f,h*.17f,.75f,Color.WHITE);
