@@ -721,7 +721,25 @@ public class SlugTerraGame extends ApplicationAdapter {
         batch.end();
 
         shapes.begin(ShapeRenderer.ShapeType.Filled);
-        if(!menu) {
+        if(menu) {
+            // Fondo y tarjetas visibles del menú principal.
+            shapes.setColor(.015f,.045f,.075f,.96f);
+            shapes.rect(0,0,w,h);
+            shapes.setColor(.025f,.12f,.16f,.96f);
+            shapes.rect(w*.27f,h*.045f,w*.46f,h*.69f);
+            shapes.setColor(.06f,.25f,.27f,1f);
+            shapes.rect(w*.30f,h*.575f,w*.40f,h*.085f);
+            shapes.setColor(.035f,.16f,.20f,1f);
+            shapes.rect(w*.30f,h*.455f,w*.40f,h*.075f);
+            shapes.rect(w*.30f,h*.355f,w*.40f,h*.075f);
+            shapes.rect(w*.30f,h*.255f,w*.40f,h*.075f);
+            shapes.rect(w*.30f,h*.155f,w*.40f,h*.075f);
+            shapes.rect(w*.30f,h*.065f,w*.40f,h*.065f);
+            shapes.setColor(.15f,.82f,.72f,1f);
+            shapes.rect(w*.30f,h*.575f,w*.012f,h*.085f);
+            shapes.rect(w*.30f,h*.455f,w*.012f,h*.075f);
+            shapes.rect(w*.30f,h*.355f,w*.012f,h*.075f);
+        } else {
             float baseX=moving?moveOriginX:w*.15f,baseY=moving?moveOriginY:h*.20f;
             shapes.setColor(.02f,.05f,.08f,.62f);shapes.circle(baseX,baseY,JOYSTICK_RADIUS+8);
             shapes.setColor(.10f,.65f,.63f,.32f);shapes.circle(baseX,baseY,JOYSTICK_RADIUS);
