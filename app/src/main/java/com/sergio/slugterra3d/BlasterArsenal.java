@@ -24,6 +24,7 @@ public final class BlasterArsenal {
     private static final class Part {
         final ModelInstance instance;
         final Vector3 offset;
+        final Quaternion localRotation = new Quaternion();
         Part(Model model, float x, float y, float z) {
             instance = new ModelInstance(model);
             offset = new Vector3(x,y,z);
@@ -173,7 +174,7 @@ public final class BlasterArsenal {
         Vector3 base=camera.position.cpy().mulAdd(forward,1.05f).mulAdd(right,.56f).mulAdd(up,-.40f);
         for(Part part:designs[index]) {
             Vector3 p=base.cpy().mulAdd(right,part.offset.x).mulAdd(up,part.offset.y).mulAdd(forward,part.offset.z);
-            part.instance.transform.set(p,rotation);
+            part.instance.transform.set(p,rotation).rotate(part.localRotation);
             batch.render(part.instance,environment);
         }
     }
