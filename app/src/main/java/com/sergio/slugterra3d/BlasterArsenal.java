@@ -67,41 +67,31 @@ public final class BlasterArsenal {
     // Diseño 1: bláster naranja/azul inspirado en la referencia compartida.
     private void buildClassic() {
         int i=0;
-        Color orange=new Color(.98f,.25f,.035f,1), gold=new Color(1f,.62f,.08f,1);
-        Color blue=new Color(.025f,.28f,.78f,1), cyan=new Color(.08f,.88f,1f,1);
-        Color steel=new Color(.56f,.63f,.68f,1), dark=new Color(.055f,.085f,.12f,1);
-        b(i,.78f,.48f,1.48f,orange,0,0,0);
-        b(i,.82f,.12f,1.25f,gold,0,.28f,-.08f);
-        b(i,.82f,.10f,1.18f,blue,0,-.28f,-.02f);
-        b(i,.88f,.18f,.32f,steel,0,.02f,.60f);
-        // Cámara de energía rectangular y ventana luminosa.
-        b(i,.57f,.36f,.64f,dark,0,.02f,-.05f);
-        g(i,.48f,.27f,.05f,cyan,0,.02f,-.39f);
-        b(i,.14f,.40f,.20f,steel,-.35f,.02f,-.06f);
-        b(i,.14f,.40f,.20f,steel,.35f,.02f,-.06f);
-        // Dos mandíbulas frontales y dos carriles superiores/inferiores.
-        b(i,.90f,.16f,.68f,orange,0,.29f,-.72f);
-        b(i,.90f,.16f,.68f,orange,0,-.29f,-.72f);
-        b(i,.92f,.07f,.66f,gold,0,.39f,-.72f);
-        b(i,.92f,.07f,.66f,blue,0,-.39f,-.72f);
-        // Núcleo circular con aro metálico y centro azul.
-        cy(i,.76f,.20f,.76f,steel,.48f,.02f,.03f,false);
-        cy(i,.62f,.22f,.62f,orange,.48f,.02f,-.02f,false);
-        cy(i,.48f,.24f,.48f,dark,.48f,.02f,-.07f,false);
-        s(i,.34f,.34f,.20f,cyan,.48f,.02f,-.19f,true);
-        s(i,.16f,.16f,.12f,Color.WHITE,.48f,.02f,-.29f,true);
-        // Empuñadura inclinada, gatillo, guardamonte y tornillos.
-        b(i,.34f,.78f,.42f,dark,.18f,-.57f,.40f);
-        b(i,.27f,.64f,.35f,blue,.18f,-.60f,.39f);
-        b(i,.48f,.09f,.54f,steel,.18f,-.98f,.39f);
-        b(i,.10f,.30f,.12f,gold,-.02f,-.43f,.12f);
-        b(i,.07f,.22f,.08f,orange,-.02f,-.50f,.12f);
-        s(i,.13f,.13f,.10f,cyan,-.34f,-.31f,.40f,true);
-        s(i,.13f,.13f,.10f,cyan,.34f,.31f,.40f,true);
-        // Aletas posteriores y mirilla.
-        b(i,.16f,.24f,.54f,blue,-.43f,.37f,.46f);
-        b(i,.16f,.24f,.54f,blue,.43f,.37f,.46f);
-        s(i,.22f,.22f,.18f,steel,.48f,.40f,.44f,false);
+        Color shell=new Color(.075f,.13f,.19f,1), armor=new Color(.12f,.27f,.36f,1);
+        Color orange=new Color(.98f,.30f,.045f,1), cyan=new Color(.08f,.88f,1f,1);
+        Color metal=new Color(.58f,.68f,.72f,1), dark=new Color(.025f,.045f,.065f,1);
+        // Cuerpo compacto y alargado: silueta de lanzador de mano, no un bloque gigante.
+        b(i,.48f,.30f,1.18f,shell,0,0,0);
+        b(i,.42f,.12f,.92f,armor,0,.19f,-.02f);
+        b(i,.40f,.075f,.86f,orange,0,.265f,-.03f);
+        b(i,.42f,.075f,.88f,armor,0,-.19f,-.03f);
+        // Boca frontal fina con aro luminoso centrado.
+        b(i,.52f,.34f,.16f,metal,0,0,-.62f);
+        b(i,.39f,.23f,.10f,dark,0,0,-.73f);
+        g(i,.25f,.12f,.055f,cyan,0,0,-.79f);
+        // Núcleo de energía superior y dos guías laterales.
+        s(i,.30f,.22f,.34f,cyan,0,.29f,.10f,true);
+        b(i,.07f,.08f,.76f,metal,-.25f,.12f,-.02f);
+        b(i,.07f,.08f,.76f,metal,.25f,.12f,-.02f);
+        // Empuñadura ergonómica y gatillo visibles en primera persona.
+        b(i,.25f,.52f,.30f,dark,.04f,-.37f,.30f);
+        b(i,.19f,.38f,.24f,orange,.04f,-.40f,.31f);
+        b(i,.34f,.08f,.36f,metal,.04f,-.65f,.32f);
+        b(i,.06f,.19f,.07f,cyan,-.10f,-.28f,.13f);
+        // Detalles pequeños, sin aletas exageradas.
+        s(i,.10f,.10f,.10f,orange,-.20f,.02f,.28f,true);
+        s(i,.10f,.10f,.10f,orange,.20f,.02f,.28f,true);
+        b(i,.30f,.045f,.18f,metal,0,.22f,.45f);
     }
 
     // Diseño 2: lanzador rápido compacto, turquesa y violeta, con doble conducto.
