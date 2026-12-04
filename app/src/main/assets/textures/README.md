@@ -25,3 +25,16 @@ Usa imágenes cuadradas, nítidas, sin marcas de agua. Para tierra, corteza y ho
 
 ## Textura y forma 3D son cosas distintas
 La imagen pinta la superficie y no cambia la silueta ni el volumen. Para cambiar la forma completa se necesita un modelo 3D con UV (por ejemplo GLB/glTF o FBX convertido a formato compatible). Esta primera integración aplica las texturas a los modelos existentes y conserva materiales de respaldo.
+
+## Dimensiones del personaje humanoide en el juego
+El rig base usa una altura aproximada de 2.5 unidades del mundo. Las proporciones se ajustaron para una silueta humana estilizada basada en la referencia frontal/lateral/trasera:
+
+| Parte | Dimensión objetivo (ancho × alto × fondo) |
+|---|---:|
+| Cabeza | 0.58 × 0.68 × 0.56 unidades |
+| Torso | 0.90 × 1.10 × 0.52 unidades |
+| Cada brazo | 0.27 × 0.82 × 0.30 unidades |
+| Cada pierna | 0.34 × 0.90 × 0.36 unidades |
+| Cada bota | 0.42 × 0.25 × 0.60 unidades |
+
+Estas medidas ya están aplicadas a la escala y colocación del rig humanoide en `SlugTerraGame.java`. Las texturas de cada parte siguen siendo imágenes cuadradas de 1024×1024 PNG; no cambies su resolución para que coincida con las unidades 3D.
