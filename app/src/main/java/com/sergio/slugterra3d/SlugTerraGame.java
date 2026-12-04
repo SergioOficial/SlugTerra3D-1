@@ -156,11 +156,11 @@ public class SlugTerraGame extends ApplicationAdapter {
 
                 if(menu) {
                     if(screen==0) {
-                        if(ny>.49f) { screen=6; }
-                        else if(ny>.39f) screen=1;
-                        else if(ny>.29f) screen=2;
-                        else if(ny>.19f) screen=3;
-                        else if(ny>.10f) screen=5;
+                        if(ny>.575f) { screen=6; }
+                        else if(ny>.455f) screen=1;
+                        else if(ny>.355f) screen=2;
+                        else if(ny>.255f) screen=3;
+                        else if(ny>.155f) screen=5;
                         else screen=4;
                     } else if(screen==1) {
                         if(ny<.17f) { buildHeroRig(); save(); screen=0; }
@@ -723,13 +723,13 @@ public class SlugTerraGame extends ApplicationAdapter {
         shapes.begin(ShapeRenderer.ShapeType.Filled);
         if(menu) {
             // Fondo y tarjetas visibles del menú principal.
-            shapes.setColor(.015f,.045f,.075f,.96f);
+            shapes.setColor(.015f,.045f,.075f,.20f);
             shapes.rect(0,0,w,h);
-            shapes.setColor(.025f,.12f,.16f,.96f);
+            shapes.setColor(.025f,.12f,.16f,.34f);
             shapes.rect(w*.27f,h*.045f,w*.46f,h*.69f);
-            shapes.setColor(.06f,.25f,.27f,1f);
+            shapes.setColor(.06f,.25f,.27f,.48f);
             shapes.rect(w*.30f,h*.575f,w*.40f,h*.085f);
-            shapes.setColor(.035f,.16f,.20f,1f);
+            shapes.setColor(.035f,.16f,.20f,.42f);
             shapes.rect(w*.30f,h*.455f,w*.40f,h*.075f);
             shapes.rect(w*.30f,h*.355f,w*.40f,h*.075f);
             shapes.rect(w*.30f,h*.255f,w*.40f,h*.075f);
