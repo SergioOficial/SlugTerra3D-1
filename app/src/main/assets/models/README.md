@@ -4,15 +4,15 @@ Recursos preparados para una futura integración en SlugTerra 3D. Se conservan d
 
 | Archivo | Uso previsto | Fuente |
 |---|---|---|
-| `Jellyfish.glb` | Criatura acuática como referencia para una babosa | Gobkit Animal Pack |
-| `Anglerfish.glb` | Criatura/enemigo de referencia | Gobkit Animal Pack |
-| `Bush001.glb` | Vegetación del escenario | Gobkit Nature Kit |
-| `Grass001.glb` | Vegetación del escenario | Gobkit Nature Kit |
+| `Jellyfish.glb` | Criatura marina decorativa en la zona de agua | Gobkit Animal Pack |
+| `Anglerfish.glb` | Pez abisal decorativo cerca del agua | Gobkit Animal Pack |
+| `Bush001.glb` | Arbustos reales distribuidos por el bosque | Gobkit Nature Kit |
+| `Grass001.glb` | Hierba real distribuida por el suelo | Gobkit Nature Kit |
 
 ## Licencia
 
 Los modelos gratuitos de Gobkit están publicados bajo **CC0 1.0 Universal**. Se permite copiar, modificar y redistribuir, incluso en proyectos comerciales. Fuente y licencia: https://github.com/Ariescar/gobkit-free-assets y https://creativecommons.org/publicdomain/zero/1.0/.
 
-## Nota técnica
+## Integración técnica
 
-Los archivos son GLB (glTF 2.0). LibGDX no carga GLB directamente con el núcleo actual del proyecto; por eso estos recursos quedan incorporados como archivos preparados, sin cambiar la lógica del juego ni añadir dependencias no verificadas. Para activarlos visualmente hará falta integrar un importador glTF compatible y probar escalas, materiales y animaciones en Android.
+El proyecto usa `com.github.mgsx-dev.gdx-gltf:gltf:2.3.0` desde JitPack. `GLBLoader` carga las escenas durante la creación del mundo, normaliza su tamaño mediante bounding boxes y añade instancias al `ModelBatch` existente. Los materiales PBR se convierten a materiales difusos compatibles con el shader estándar de LibGDX. Si un archivo falla al cargarse, el juego conserva sus modelos integrados y registra el error en Logcat.
