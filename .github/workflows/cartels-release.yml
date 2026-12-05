@@ -1,0 +1,61 @@
+name: Publicar Cartels APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/cartels-apk-parts/**'
+      - '.github/workflows/cartels-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cartels-apk-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Preparar y publicar Cartels.apk
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Reconstruir APK desde las partes verificadas
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          cat .github/cartels-apk-parts/part-*.b64 | base64 --decode > build/Cartels.apk
+          test -s build/Cartels.apk
+          unzip -t build/Cartels.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/Cartels.apk | head -n 8
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/Cartels.apk
+          sha256sum build/Cartels.apk
+          ls -lh build/Cartels.apk
+
+      - name: Publicar descarga directa
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: cartels-latest
+          name: Cartels - APK más reciente
+          body: |
+            Cartels para Android.
+            APK generado desde el proyecto CartelMon y distribuido mediante SlugTerra3D-1.
+            Descarga Cartels.apk e instálalo en tu dispositivo Android.
+          files: build/Cartels.apk
+          overwrite_files: true
+          make_latest: false
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Guardar copia temporal
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cartels-APK
+          path: build/Cartels.apk
+          if-no-files-found: error
+          retention-days: 30
