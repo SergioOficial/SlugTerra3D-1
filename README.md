@@ -112,3 +112,14 @@ También se admiten controles de teclado durante pruebas: WASD para moverse, Shi
 **🐌 SlugTerra 3D — La aventura comienza bajo tierra.**
 
 </div>
+
+## 🧩 Recursos 3D preparados
+
+Se incorporaron cuatro modelos GLB gratuitos de Gobkit al paquete de recursos Android:
+
+- **Jellyfish** y **Anglerfish**: criaturas de referencia para ampliar la colección de babosas y enemigos.
+- **Bush001** y **Grass001**: vegetación para enriquecer los escenarios.
+
+Los archivos están en `app/src/main/assets/models/`. Proceden de la biblioteca Gobkit y usan licencia **CC0 1.0**. Consulta el inventario y la licencia en [models/README.md](app/src/main/assets/models/README.md).
+
+**Estado:** los modelos ya están dentro del repositorio, pero todavía no se muestran en pantalla. El juego conserva los modelos actuales mientras se prepara un importador GLB compatible con LibGDX; no se ha cambiado el motor ni se han sustituido escenas o controles.
