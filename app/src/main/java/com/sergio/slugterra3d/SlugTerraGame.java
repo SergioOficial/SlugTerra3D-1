@@ -326,12 +326,13 @@ public class SlugTerraGame extends ApplicationAdapter {
         ModelInstance i=new ModelInstance(m);i.transform.setToTranslation(x,y,z);world.add(i);
     }
     private void buildAssets() {
-        torsoModel=makeSphere(.70f,.96f,.48f,Color.WHITE,false);
-        headModel=makeSphere(.50f,.58f,.48f,new Color(.88f,.66f,.49f,1),false,"hero_face");
-        hairModel=makeSphere(.72f,.40f,.68f,new Color(.20f,.10f,.06f,1),false);
-        armModel=makeSphere(.30f,.82f,.30f,Color.WHITE,false);
-        legModel=makeSphere(.35f,.88f,.34f,new Color(.14f,.17f,.22f,1),false);
-        bootModel=makeSphere(.42f,.27f,.58f,new Color(.10f,.12f,.16f,1),false);
+        // Base humanoide estilo chibi: piezas cúbicas separadas y proporciones legibles.
+        torsoModel=makeBox(.72f,.92f,.48f,Color.WHITE,false);
+        headModel=makeBox(.90f,.90f,.76f,new Color(.88f,.66f,.49f,1),false,"hero_face");
+        hairModel=makeBox(.88f,.34f,.76f,new Color(.20f,.10f,.06f,1),false);
+        armModel=makeBox(.28f,.78f,.28f,Color.WHITE,false);
+        legModel=makeBox(.32f,.78f,.32f,new Color(.14f,.17f,.22f,1),false);
+        bootModel=makeBox(.42f,.24f,.52f,new Color(.10f,.12f,.16f,1),false);
         beltModel=makeBox(.86f,.16f,.52f,new Color(.10f,.10f,.12f,1),false);
         heroTorsoModels=new Model[5];heroArmModels=new Model[5];heroHairModels=new Model[5];heroBadgeModels=new Model[5];
         heroEyeModel=makeSphere(.14f,.16f,.08f,Color.WHITE,false);
@@ -340,9 +341,9 @@ public class SlugTerraGame extends ApplicationAdapter {
         String[] heroIds={"eli","trixie","kord","pronto","junjie"};
         for(int i=0;i<5;i++) {
             String prefix="hero_"+heroIds[i]+"_";
-            heroTorsoModels[i]=makeSphere(.72f,.98f,.50f,heroColors[i],false,prefix+"body");
-            heroArmModels[i]=makeSphere(.30f,.82f,.30f,heroColors[i],false,prefix+"arms");
-            heroHairModels[i]=makeSphere(.72f,.40f,.68f,hairColors[i],false,prefix+"hair");
+            heroTorsoModels[i]=makeBox(.76f,.96f,.50f,heroColors[i],false,prefix+"body");
+            heroArmModels[i]=makeBox(.30f,.80f,.30f,heroColors[i],false,prefix+"arms");
+            heroHairModels[i]=makeBox(.88f,.34f,.76f,hairColors[i],false);
             heroBadgeModels[i]=makeSphere(.22f,.22f,.09f,i==0?new Color(.98f,.76f,.20f,1):heroColors[i].cpy().lerp(Color.WHITE,.35f),true);
         }
 
