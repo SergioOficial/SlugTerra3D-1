@@ -10,6 +10,10 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g3d.*;
+import com.badlogic.gdx.math.collision.BoundingBox;
+import net.mgsx.gltf.loaders.glb.GLBLoader;
+import net.mgsx.gltf.scene3d.scene.SceneAsset;
+import net.mgsx.gltf.scene3d.utils.MaterialConverter;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
@@ -42,6 +46,9 @@ public class SlugTerraGame extends ApplicationAdapter {
     private Texture surfaceTexture, barkTexture;
     private final java.util.Map<String,Texture> customTextures = new java.util.HashMap<>();
     private final Array<ModelInstance> world = new Array<>();
+    // Los SceneAsset conservan mallas y texturas; sus instancias se dibujan con el ModelBatch existente.
+    private final Array<SceneAsset> importedAssets = new Array<>();
+    private final Array<ModelInstance> importedWorld = new Array<>();
     private final Array<Slug> slugs = new Array<>();
     private final Array<Projectile> projectiles = new Array<>();
     private SpriteBatch batch;
@@ -145,6 +152,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         blasters = new BlasterArsenal();
         blasters.create();
         buildWorld();
+        loadExternalModels();
         load();
         buildHeroRig();
 
@@ -443,6 +451,82 @@ public class SlugTerraGame extends ApplicationAdapter {
         }
     }
 
+
+    /**
+     * Carga GLB reales con gdx-gltf y los incorpora al mismo ModelBatch del mundo.
+     * El tamaño se normaliza usando el bounding box para que modelos de distintas
+     * escalas puedan convivir en el escenario sin alterar el sistema de controles.
+     */
+    private ModelInstance loadExternalModel(String file, float x, float y, float z, float targetSize, float rotationY) {
+        try {
+            SceneAsset asset = new GLBLoader().load(Gdx.files.internal("models/" + file));
+            if (asset == null || asset.scene == null || asset.scene.model == null) {
+                if (asset != null) asset.dispose();
+                Gdx.app.error("SlugTerra GLB", "El archivo no contiene una escena válida: " + file);
+                return null;
+            }
+            importedAssets.add(asset);
+            Model model = asset.scene.model;
+            // El juego usa el shader estándar de LibGDX; convertimos los factores PBR
+            // a materiales difusos compatibles para evitar shaders PBR obligatorios.
+            MaterialConverter.makeCompatible(model.materials);
+            ModelInstance instance = new ModelInstance(model);
+            BoundingBox bounds = new BoundingBox();
+            instance.calculateBoundingBox(bounds);
+            Vector3 dimensions = new Vector3();
+            Vector3 center = new Vector3();
+            bounds.getDimensions(dimensions);
+            bounds.getCenter(center);
+            float largest = Math.max(dimensions.x, Math.max(dimensions.y, dimensions.z));
+            float scale = largest > 0.0001f ? targetSize / largest : 1f;
+            instance.transform.idt()
+                .translate(x, y, z)
+                .rotate(Vector3.Y, rotationY)
+                .scale(scale, scale, scale)
+                .translate(-center.x, -center.y, -center.z);
+            importedWorld.add(instance);
+            Gdx.app.log("SlugTerra GLB", "Modelo visible en escena: " + file + " · escala " + scale);
+            return instance;
+        } catch (Throwable error) {
+            Gdx.app.error("SlugTerra GLB", "No se pudo cargar " + file + "; el juego continuará con los modelos integrados.", error);
+            return null;
+        }
+    }
+
+    private void loadExternalModels() {
+        // Vegetación de malla real repartida por el bosque.
+        ModelInstance bush = loadExternalModel("Bush001.glb", 0, 0, 0, 2.4f, 0);
+        if (bush != null) {
+            for (int i = 0; i < 28; i++) {
+                float x = MathUtils.random(-48f, 48f);
+                float z = MathUtils.random(-48f, 48f);
+                if (x*x + z*z < 150f) continue;
+                ModelInstance copy = new ModelInstance(bush);
+                copy.transform.idt().translate(x, -.48f, z)
+                    .rotate(Vector3.Y, MathUtils.random(0f, 360f))
+                    .scale(1f, MathUtils.random(.75f, 1.2f), 1f);
+                importedWorld.add(copy);
+            }
+        }
+        ModelInstance grass = loadExternalModel("Grass001.glb", 0, 0, 0, .85f, 0);
+        if (grass != null) {
+            for (int i = 0; i < 48; i++) {
+                float x = MathUtils.random(-50f, 50f);
+                float z = MathUtils.random(-50f, 50f);
+                if (x*x + z*z < 95f) continue;
+                ModelInstance copy = new ModelInstance(grass);
+                copy.transform.idt().translate(x, -.48f, z)
+                    .rotate(Vector3.Y, MathUtils.random(0f, 360f))
+                    .scale(MathUtils.random(.7f, 1.25f), MathUtils.random(.7f, 1.25f), MathUtils.random(.7f, 1.25f));
+                importedWorld.add(copy);
+            }
+        }
+
+        // Criaturas marinas reales como fauna decorativa cerca de la zona de agua.
+        loadExternalModel("Jellyfish.glb", 27f, 2.2f, -10f, 2.1f, 25f);
+        loadExternalModel("Anglerfish.glb", 32f, .25f, -15f, 2.4f, -35f);
+    }
+
     private ModelInstance instance(Model m) { return new ModelInstance(m); }
     private void setPart(ModelInstance part,float x,float y,float z,float sx,float sy,float sz,float yawDeg,float rollDeg) {
         part.transform.idt().translate(x,y,z).rotate(Vector3.Y,yawDeg).rotate(Vector3.Z,rollDeg).scale(sx,sy,sz);
@@ -669,6 +753,7 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(!menu) {
             models.begin(camera);
             for(ModelInstance i:world)models.render(i,environment);
+            for(ModelInstance i:importedWorld)models.render(i,environment);
             for(Slug s:slugs)renderSlug(s,dt);
             for(Projectile p:projectiles) {
                 float morph=MathUtils.clamp(p.life/.28f,.08f,1f);
@@ -893,6 +978,8 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(blasters!=null)blasters.dispose();
         models.dispose();batch.dispose();shapes.dispose();font.dispose();
         if(fontGenerator!=null)fontGenerator.dispose();
+        for(SceneAsset asset:importedAssets)asset.dispose();
+        importedAssets.clear();importedWorld.clear();
         for(Model m:owned)m.dispose();
         for(Texture t:ownedTextures)t.dispose();
     }
