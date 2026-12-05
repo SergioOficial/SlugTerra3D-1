@@ -5,6 +5,10 @@
 ### Explora un mundo oculto. Captura babosas. Vive tu aventura.
 
 **Aventura de acción 3D para Android · Cámara en tercera persona · Pantalla horizontal**
+[![DESCARGAR CARTELS](https://img.shields.io/badge/OTRO_JUEGO-DESCARGAR%20CARTELS-7b45c7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/cartels-latest/Cartels.apk)
+
+**[⬇️ Instalar Cartels para Android](https://github.com/SergioOficial/SlugTerra3D-1/releases/download/cartels-latest/Cartels.apk)** · APK independiente publicado desde este repositorio.
+
 
 > **Motor:** LibGDX · **App:** Android nativa 
 
