@@ -55,7 +55,7 @@ public class SlugTerraGame extends ApplicationAdapter {
     private float playerYaw = 0, gaitSide = 0;
     private int movePointer = -1, lookPointer = -1;
     private static final float JOYSTICK_RADIUS = 72f;
-    private boolean moving, walking, looking, menu = true, inventory = false, running = false, paused = false;
+    private boolean moving, walking, looking, menu = true, inventory = false, running = false, paused = false, levelComplete = false;
     private int storyLevel = 1, unlockedLevel = 1, pausePage = 0;
     private int screen = 0; // 0 menu, 1 heroes, 2 armory, 3 collection, 4 credits, 5 LAN, 6 historia
     private int selectedHero = 0, selectedWeapon = 0, selectedSlug = 0;
@@ -192,12 +192,13 @@ public class SlugTerraGame extends ApplicationAdapter {
                             int col=nx<.5f?0:1;
                             int row=MathUtils.clamp((int)((.52f-ny)/.105f),0,4);
                             int chosen=row*2+col+1;
-                            if(chosen<=unlockedLevel) { storyLevel=chosen;menu=false;paused=false;inventory=false;health=100;px=0;pz=7;yaw=0;pitch=0; }
+                            if(chosen<=unlockedLevel) { storyLevel=chosen;quest=0;levelComplete=false;menu=false;paused=false;inventory=false;health=100;px=0;pz=7;yaw=0;pitch=0;save(); }
                         }
                     }
                     return true;
                 }
 
+                if(levelComplete) { menu=true;screen=6;levelComplete=false;return true; }
                 if(paused) {
                     if(pausePage==0) {
                         if(ny<.36f) { paused=false; }
@@ -366,31 +367,79 @@ public class SlugTerraGame extends ApplicationAdapter {
     }
 
     private void buildWorld() {
+        // Claro central con senderos, ruinas y vegetación para dar referencias visuales.
         addWorld(makeBox(120,1,120,new Color(.13f,.24f,.19f,1),false,"world_ground"),0,-.55f,0);
         addWorld(makeBox(120,1,120,new Color(.035f,.075f,.11f,1),false),0,35,0);
+
         Model trunk=makeCylinder(.58f,5.2f,.58f,new Color(.29f,.17f,.10f,1),"world_bark");
         Model[] crowns={
             makeSphere(3.2f,3.6f,3.1f,new Color(.08f,.31f,.22f,1),false,"world_leaves"),
             makeSphere(2.8f,3.1f,2.9f,new Color(.12f,.39f,.26f,1),false,"world_leaves"),
             makeSphere(2.4f,2.7f,2.5f,new Color(.15f,.34f,.25f,1),false,"world_leaves")
         };
-        for(int i=0;i<68;i++) {
-            float x=MathUtils.random(-52,52),z=MathUtils.random(-52,52);
-            if(x*x+z*z<125)continue;
-            addWorld(trunk,x,2.2f,z);
-            addWorld(crowns[i%3],x,5.6f,z);
-        }
+        Model bushA=makeSphere(1.5f,.9f,1.3f,new Color(.08f,.30f,.18f,1),false,"world_leaves");
+        Model bushB=makeSphere(1.1f,.7f,1.0f,new Color(.16f,.42f,.22f,1),false,"world_leaves");
+        Model rockA=makeSphere(1.25f,.72f,1.05f,new Color(.30f,.34f,.34f,1),false);
+        Model rockB=makeSphere(.82f,.48f,.76f,new Color(.40f,.39f,.34f,1),false);
+        Model rockC=makeSphere(.55f,.34f,.62f,new Color(.23f,.29f,.31f,1),false);
+        Model stem=makeCylinder(.20f,.65f,.20f,new Color(.78f,.72f,.55f,1));
+        Model cap=makeSphere(.78f,.34f,.78f,new Color(.72f,.22f,.18f,1),false);
         Model crystal=makeSphere(.45f,1.25f,.45f,new Color(.10f,.75f,.88f,1),true,"world_crystal_blue");
         Model crystal2=makeSphere(.30f,.82f,.30f,new Color(.68f,.28f,1,1),true,"world_crystal_purple");
-        for(int i=0;i<70;i++) {
+
+        // Árboles y matorrales en grupos, evitando el área inicial.
+        for(int i=0;i<72;i++) {
+            float x=MathUtils.random(-52,52),z=MathUtils.random(-52,52);
+            if(x*x+z*z<155)continue;
+            addWorld(trunk,x,2.2f,z);
+            addWorld(crowns[i%3],x,5.6f,z);
+            if(i%2==0)addWorld(bushA,x+MathUtils.random(-2,2),.35f,z+MathUtils.random(-2,2));
+            if(i%3==0)addWorld(bushB,x+MathUtils.random(-2,2),.25f,z+MathUtils.random(-2,2));
+        }
+
+        // Rocas, hongos y cristales repartidos por el bosque.
+        for(int i=0;i<95;i++) {
+            float x=MathUtils.random(-50,50),z=MathUtils.random(-50,50);
+            if(x*x+z*z<85)continue;
+            Model rock=i%3==0?rockA:(i%3==1?rockB:rockC);
+            addWorld(rock,x,rock==rockA?.02f:(rock==rockB?.02f:.02f),z);
+            if(i%7==0) {
+                addWorld(stem,x+1.1f,.32f,z+.4f);
+                addWorld(cap,x+1.1f,.78f,z+.4f);
+            }
+            if(i%4==0)addWorld(i%8==0?crystal:crystal2,x+MathUtils.random(-1.4f,1.4f),.48f,z+MathUtils.random(-1.4f,1.4f));
+        }
+
+        // Camino de losas desde el punto de aparición hasta el portal.
+        Model pathStone=makeBox(2.7f,.18f,2.2f,new Color(.30f,.37f,.36f,1),false);
+        for(int i=0;i<24;i++) {
+            float z=5f-i*2.35f;
+            addWorld(pathStone,0,-.34f,z);
+            if(i%2==0)addWorld(rockB,1.9f,-.20f,z-.5f);
+        }
+
+        // Portal antiguo como punto de referencia del mapa.
+        Model pillar=makeBox(.85f,6.5f,.9f,new Color(.27f,.37f,.39f,1),false);
+        Model lintel=makeBox(6.1f,.85f,.95f,new Color(.34f,.45f,.45f,1),false);
+        Model portalGlow=makeBox(3.6f,4.6f,.18f,new Color(.08f,.58f,.82f,1),true);
+        addWorld(pillar,-3.0f,3.0f,-48f);addWorld(pillar,3.0f,3.0f,-48f);
+        addWorld(lintel,0,6.2f,-48f);addWorld(portalGlow,0,2.9f,-47.48f);
+        Model crystalTall=makeSphere(.42f,1.8f,.42f,new Color(.10f,.75f,.88f,1),true);
+        addWorld(crystalTall,-4.3f,.7f,-46.5f);addWorld(crystalTall,4.3f,.7f,-46.5f);
+
+        // Agua decorativa y formaciones luminosas.
+        addWorld(makeBox(9,.12f,30,new Color(.02f,.22f,.38f,1),true),27,-.22f,-10);
+        for(int i=0;i<42;i++) {
             float x=MathUtils.random(-48,48),z=MathUtils.random(-48,48);
             addWorld(i%2==0?crystal:crystal2,x,.40f,z);
         }
-        addWorld(makeBox(8,.16f,68,new Color(.02f,.22f,.38f,1),true),27,-.22f,-10);
 
+        // Babosas repartidas, con algunas cerca del camino inicial.
         for(int i=0;i<45;i++) {
             int kind=i%slugNames.length;
-            slugs.add(new Slug(MathUtils.random(-38,38),MathUtils.random(-38,38),kind));
+            float x=i<9?MathUtils.random(-10,10):MathUtils.random(-38,38);
+            float z=i<9?MathUtils.random(-12,4):MathUtils.random(-38,38);
+            slugs.add(new Slug(x,z,kind));
         }
     }
 
@@ -519,6 +568,13 @@ public class SlugTerraGame extends ApplicationAdapter {
 
     private int ammoFor(int kind) { int type=kind%3;return type==0?fire:(type==1?water:energy); }
     private void useAmmo(int kind) { int type=kind%3;if(type==0)fire--;else if(type==1)water--;else energy--; }
+    private void checkLevelGoal() {
+        if(!levelComplete && storyLevel>0 && quest>=5) {
+            levelComplete=true;
+            unlockedLevel=Math.max(unlockedLevel,Math.min(10,storyLevel+1));
+            save();
+        }
+    }
     private void shootSlug() {
         if(fireCooldown>0)return;
         int kind=selectedSlug;
@@ -545,12 +601,12 @@ public class SlugTerraGame extends ApplicationAdapter {
         if(nearest!=null) {
             nearest.alive=false;captured++;
             if(nearest.kind%3==0)fire+=2;else if(nearest.kind%3==1)water+=2;else energy+=2;
-            quest=Math.min(5,quest+1);save();
+            quest=Math.min(5,quest+1);checkLevelGoal();save();
         }
     }
     private void update(float dt) {
         fireCooldown=Math.max(0,fireCooldown-dt);
-        if(menu || paused)return;
+        if(menu || paused || levelComplete)return;
         float forward=0,side=0;
         if(moving) {
             float dx=moveX-moveOriginX;
@@ -596,7 +652,7 @@ public class SlugTerraGame extends ApplicationAdapter {
                 for(Slug slugTarget:slugs) if(slugTarget.alive && Vector3.dst(p.p.x,p.p.y,p.p.z,slugTarget.p.x,slugTarget.p.y,slugTarget.p.z)<1.05f) {
                     slugTarget.alive=false;captured++;
                     if(slugTarget.kind%3==0)fire+=2;else if(slugTarget.kind%3==1)water+=2;else energy+=2;
-                    quest=Math.min(5,quest+1);save();p.life=3f;break;
+                    quest=Math.min(5,quest+1);checkLevelGoal();save();p.life=3f;break;
                 }
             }
         }
@@ -693,6 +749,7 @@ public class SlugTerraGame extends ApplicationAdapter {
             drawText("FUEGO "+fire+"   HIELO "+water+"   ENERGÍA "+energy,22,h-80,.9f,Color.WHITE);
             drawText(weaponNames[selectedWeapon],w*.42f,h-28,.85f,Color.WHITE);
             if(storyLevel>0) drawText("HISTORIA · NIVEL "+storyLevel,w*.42f,h-58,.78f,Color.CYAN);
+            if(levelComplete) drawText("¡NIVEL COMPLETADO! · TOCA PARA CONTINUAR",w*.29f,h*.52f,1.25f,Color.CYAN);
             if(lanRunning)drawText("LAN: "+lanStatus,22,h-108,.8f,Color.CYAN);
             if(paused) {
                 batch.end();
