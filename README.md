@@ -47,7 +47,7 @@ Abre la **[vista previa web de SlugTerra 3D](https://sergiooficial.github.io/Slu
 
 ## 📲 Descargar e instalar en Android
 
-**No necesitas Godot ni una computadora.** Solo necesitas tu teléfono Android y el archivo APK.
+Solo necesitas tu teléfono Android y el archivo APK.
 
 1. Pulsa el botón verde **DESCARGAR APK** que aparece al inicio de esta página.
 2. Espera a que se descargue \`SlugTerra3D.apk\`.
