@@ -20,6 +20,8 @@ dependencies {
     implementation 'com.badlogicgames.gdx:gdx:1.13.1'
     implementation 'com.badlogicgames.gdx:gdx-backend-android:1.13.1'
     implementation 'com.badlogicgames.gdx:gdx-freetype:1.13.1'
+    // Importador glTF 2.0 para cargar los modelos GLB reales dentro de LibGDX.
+    implementation 'com.github.mgsx-dev.gdx-gltf:gltf:2.3.0'
     natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-armeabi-v7a'
     natives 'com.badlogicgames.gdx:gdx-platform:1.13.1:natives-arm64-v8a'
     natives 'com.badlogicgames.gdx:gdx-freetype-platform:1.13.1:natives-armeabi-v7a'
