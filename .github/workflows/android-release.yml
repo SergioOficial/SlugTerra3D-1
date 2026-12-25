@@ -1,0 +1,65 @@
+name: Maze World Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión para publicar"
+        required: true
+        default: "v0.1.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Preparar recursos del juego
+        run: |
+          mkdir -p app/src/main/assets
+          cp index.html app/src/main/assets/
+          cp -R css js app/src/main/assets/
+
+      - name: Compilar APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Preparar nombre de versión
+        id: release
+        shell: bash
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar APK en GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: Maze World ${{ steps.release.outputs.tag }}
+          body: |
+            ## Maze World ${{ steps.release.outputs.tag }}
+            Primera versión Android de Maze World.
+            - APK Android compilada mediante GitHub Actions.
+            - Juego HTML empaquetado en una aplicación WebView.
+          files: app/build/outputs/apk/debug/app-debug.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true
