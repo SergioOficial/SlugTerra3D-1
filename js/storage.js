@@ -1,0 +1,1 @@
+window.GameSave={load(){try{return JSON.parse(localStorage.getItem("maze-world-save"))||{level:0,coins:0,score:0}}catch{return{level:0,coins:0,score:0}}},save(data){localStorage.setItem("maze-world-save",JSON.stringify(data))}};

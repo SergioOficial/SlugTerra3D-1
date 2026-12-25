@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#171b3b"><title>Maze World</title><link rel="stylesheet" href="css/style.css"></head><body>
+<div id="app"><header><span class="logo">🌀 MAZE WORLD</span><span id="coins">🪙 0</span></header>
+<section id="menu" class="screen"><h1>MAZE WORLD</h1><p>¡Encuentra la llave y escapa del laberinto!</p><button id="play">JUGAR</button><p class="small">10 laberintos · 1 mundo</p></section>
+<section id="game" class="screen hidden"><div class="hud"><span id="level">Nivel 1/10</span><span id="timer">00:00</span><span id="score">0 pts</span></div><div id="board-wrap"><canvas id="board"></canvas></div><div class="controls"><div id="pad"><div id="stick"></div></div><button id="pause">Ⅱ</button></div><p class="hint">Recoge la llave 🔑 y llega a la puerta 🚪</p></section>
+<section id="finish" class="screen hidden"><h2 id="finish-title">¡Nivel completado!</h2><p id="finish-text"></p><button id="next">SIGUIENTE</button><button class="secondary" id="home">MENÚ</button></section>
+<div id="toast" role="status"></div></div><script src="js/levels.js"></script><script src="js/joystick.js"></script><script src="js/storage.js"></script><script src="js/game.js"></script></body></html>
