@@ -1,0 +1,8 @@
+{
+  "appId": "com.sergiodev.dinocube",
+  "appName": "Dino Cube",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
