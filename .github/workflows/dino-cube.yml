@@ -1,0 +1,32 @@
+name: Dino Cube - Build and Validate
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate JavaScript
+        run: node --check js/dino-cube.js
+      - name: Verify game files
+        run: |
+          test -s index.html
+          test -s css/style.css
+          test -s js/dino-cube.js
+          grep -q 'js/dino-cube.js' index.html
+          grep -q 'DINO CUBE' index.html
+      - name: Package web game
+        run: |
+          mkdir -p dist
+          zip -r dist/Dino-Cube-Web.zip index.html css js README.md
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dino-Cube-Web
+          path: dist/Dino-Cube-Web.zip
+          if-no-files-found: error
