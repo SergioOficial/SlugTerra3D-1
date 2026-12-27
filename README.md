@@ -1,26 +1,26 @@
 # 🦖 Dino Cube
 
-**Dino Cube** es un pequeño juego indie de exploración y construcción con bloques, desarrollado con estética voxel y pixel art.
+**Dino Cube** es un pequeño juego sandbox voxel para Android y navegador, con un mundo construido completamente con bloques y píxeles.
 
-## 🎮 Características
+## Características
 - Mundo de bloques con perspectiva isométrica.
-- Estilo pixelado: píxeles visibles, bordes cuadrados y sin suavizado.
-- Movimiento con joystick táctil y teclado.
+- Estética pixel art: píxeles visibles, bordes cuadrados y sin suavizado.
+- Terreno de hierba, tierra, piedra, madera y hojas.
 - Romper y colocar bloques.
-- Inventario de madera y piedra.
-- Bloques de césped, tierra, madera, piedra, hojas y agua.
-- Progreso guardado en el dispositivo.
-- Interfaz adaptada a pantallas Android.
+- Árboles pixelados, inventario seleccionable y guardado local.
+- Controles táctiles en pantalla y teclado en PC.
+- Interfaz adaptable a móviles.
 
-## 📱 Android
-La compilación APK se genera automáticamente con GitHub Actions al actualizar la rama principal o iniciar manualmente el flujo.
+## Jugar
+Abre el archivo index.html en un navegador moderno. En Android puedes abrir el proyecto desde un navegador móvil.
 
-Cuando termine una compilación, abre **Actions → Dino Cube Android APK → Artifacts** y descarga **Dino-Cube-Android**.
-
-## ▶️ Ejecutar en navegador
-Abre `index.html` con un navegador moderno.
+## Controles
+- Flechas de pantalla o WASD / flechas del teclado: moverse.
+- ROMPER o barra espaciadora: recoger un bloque cercano.
+- COLOCAR o tecla E: colocar el bloque seleccionado.
+- Botón superior: pausar y guardar.
 
 ## Estado
-Versión inicial jugable en desarrollo. El APK se genera como artefacto de prueba (debug).
+Versión inicial jugable en desarrollo. La compilación APK nativa y las funciones 3D avanzadas todavía no están incluidas.
 
 © Sergio-Dev
