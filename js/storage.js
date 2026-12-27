@@ -1,1 +1,1 @@
-window.GameSave={load(){try{return JSON.parse(localStorage.getItem("maze-world-save"))||{level:0,coins:0,score:0}}catch{return{level:0,coins:0,score:0}}},save(data){localStorage.setItem("maze-world-save",JSON.stringify(data))}};
+window.GameSave={load(){try{return JSON.parse(localStorage.getItem("dino-cube-save"))||{wood:8,stone:4,day:1}}catch{return{wood:8,stone:4,day:1}}},save(data){try{localStorage.setItem("dino-cube-save",JSON.stringify(data))}catch(e){}}};
